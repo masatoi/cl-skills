@@ -39,7 +39,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(startup["actual_asd"], startup["expected_asd"])
         self.assertEqual({entry["status"] for entry in startup["api"].values()}, {"external"})
         self.assertTrue(all(entry["fboundp"] for entry in startup["api"].values()))
-        self.assertIn(str(startup["pid"]), probe["result"])
+        self.assertTrue(probe["result"].startswith(f"({startup['pid']} "), probe)
         self.assertIn(startup["actual_asd"], probe["result"])
         self.assertIn("/deps/quicklisp/", probe["result"])
 
@@ -68,7 +68,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIsNone(startup["actual_asd"])
         self.assertIsNone(startup["api"])
-        self.assertIn(str(startup["pid"]), probe["result"])
+        self.assertTrue(probe["result"].startswith(f"({startup['pid']} "), probe)
         self.assertTrue(probe["saved_and_reloaded"])
 
 

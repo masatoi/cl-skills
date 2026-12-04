@@ -5,7 +5,10 @@ import concurrent.futures
 import hashlib
 import json
 import os
+import shutil
+import signal
 import subprocess
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -33,7 +36,7 @@ def mount(src, dest, writable=False):
     return ["--mount", f"type=bind,src={src},dst={dest}" + ("" if writable else ",readonly")]
 
 
-def docker_command(work, condition, auth=None, extra=(), name=None):
+def docker_command(work, condition, auth=None, extra=(), name=None, launcher=HERE, image=IMAGE):
     command = ["docker", "run", "--rm", "--interactive", "--init", "--read-only", "--cap-drop=ALL",
                "--security-opt=no-new-privileges", "--tmpfs", "/tmp:exec",
                "--tmpfs", f"/home/bench:uid={os.getuid()},gid={os.getgid()},mode=0700",
@@ -41,12 +44,14 @@ def docker_command(work, condition, auth=None, extra=(), name=None):
     if name:
         command += ["--name", name]
     command += mount(runtime_path(), "/deps")
-    command += mount(HERE / "worker.lisp", "/bench/worker.lisp")
-    command += mount(HERE / "session.py", "/bench/session.py")
+    command += mount(launcher / "worker.lisp", "/bench/worker.lisp")
+    command += mount(launcher / "session.py", "/bench/session.py")
     command += mount(work, "/work", writable=True)
+    if condition == "catalog":
+        command += mount(work / "core", "/work/core")
     if auth:
         command += mount(auth, "/auth/codex.json")
-    return command + list(extra) + [IMAGE, "python3", "/bench/session.py"]
+    return command + list(extra) + [image, "python3", "/bench/session.py"]
 
 
 def make_graph(path, prefix, names):
@@ -54,7 +59,14 @@ def make_graph(path, prefix, names):
     for index, name in enumerate(names):
         dependency = f' :depends-on ("{prefix}/{names[1 if index == 2 else 0]}")' if index else ""
         systems.append(f'(asdf:defsystem "{prefix}/{name}"{dependency})')
-    path.write_text("\n".join(systems) + "\n")
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as file:
+        temporary = Path(file.name)
+        try:
+            file.write("\n".join(systems) + "\n")
+            file.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def prepare_workspace(work, condition, revision):
@@ -102,7 +114,8 @@ def read_events(path):
 def collect(log, task, pair, work, code):
     events = read_events(log)
     startup = next((e for e in events if e["type"] == "worker.startup"), None)
-    usage = next((e.get("usage") for e in reversed(events) if e["type"] == "turn.completed"), None)
+    turn = next((e for e in reversed(events) if e["type"] == "turn.completed"), None)
+    usage = turn.get("usage") if turn else None
     thread = next((e["thread_id"] for e in events if e["type"] == "thread.started"), None)
     items = [e["item"] for e in events if e["type"] == "item.completed"]
     started = [e["item"] for e in events if e["type"] == "item.started"]
@@ -114,16 +127,19 @@ def collect(log, task, pair, work, code):
     except ValueError:
         answer = {}
     status = "completed"
-    if startup is None or startup["status"] != "passed":
+    if code in (-signal.SIGINT, -signal.SIGTERM, 130, 143):
+        status = "interrupted"
+    elif startup is None or startup["status"] != "passed":
         status = "startup_failed"
     elif code == 124:
         status = "timed_out"
-    elif code or not answer:
+    elif code or not turn or not answer:
         status = "failed"
     solved = None
     saved = None
     if task == "author":
-        saved = (work / "procedure.lisp").is_file()
+        procedure = work / "procedure.lisp"
+        saved = not procedure.is_symlink() and procedure.is_file()
     if task != "seed" and status == "completed":
         solved = sorted(answer.get("answer", [])) == sorted(expected_answer(pair, task))
         if task == "author":
@@ -141,14 +157,15 @@ def collect(log, task, pair, work, code):
     }
 
 
-def run_task(output, work, condition, pair, task, prompt, auth):
+def run_task(output, work, condition, pair, task, prompt, auth, image):
     prefix = output / "logs" / f"{pair}-{condition}-{task}"
     log = prefix.with_suffix(".jsonl")
     name = f"cl-skills-reuse-{uuid.uuid4().hex}"
     request = json.dumps({"prompt": prompt, "schema": SCHEMA}, ensure_ascii=False)
     start = time.monotonic()
     with log.open("w") as stdout, prefix.with_suffix(".stderr").open("w") as stderr:
-        command = docker_command(work, condition, auth=auth, name=name) + ["run"]
+        command = docker_command(work, condition, auth=auth, name=name,
+                                 launcher=output / "launcher", image=image) + ["run"]
         try:
             code = subprocess.run(command, input=request, text=True, stdout=stdout,
                                   stderr=stderr, timeout=370).returncode
@@ -158,12 +175,13 @@ def run_task(output, work, condition, pair, task, prompt, auth):
     elapsed = round(time.monotonic() - start, 3)
     row = collect(log, task, pair, work, code)
     row.update(pair=pair, condition=condition, task=task, attempt=1, seconds=elapsed,
-               prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(), log=log.name)
+               prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(), log=log.name,
+               container=name)
     prefix.with_suffix(".row.json").write_text(json.dumps(row, ensure_ascii=False) + "\n")
     print(pair, condition, task, row["status"], row["tokens"], elapsed, flush=True)
 
 
-def study(output, pair, condition, core, auth):
+def study(output, pair, condition, core, auth, image):
     work = output / "workspaces" / f"{pair}-{condition}"
     prepare_workspace(work, condition, core)
     prompts = task_prompts(pair, condition)
@@ -171,13 +189,17 @@ def study(output, pair, condition, core, auth):
     for task in tasks:
         if task == "reuse":
             make_graph(work / "unseen.asd", "unseen", PAIRS[pair - 1][4])
-        run_task(output, work, condition, pair, task, prompts[task], auth)
+        run_task(output, work, condition, pair, task, prompts[task], auth, image)
 
 
 def run(args):
     output = args.output.resolve()
     output.mkdir()
     (output / "logs").mkdir()
+    launcher = output / "launcher"
+    launcher.mkdir()
+    for filename in ("worker.lisp", "session.py"):
+        shutil.copyfile(HERE / filename, launcher / filename)
     auth = args.auth.resolve(strict=True)
     core = git("rev-parse", args.core)
     runtime = json.loads((runtime_path() / "versions.json").read_text())
@@ -185,6 +207,8 @@ def run(args):
         "cl_skills_commit": core, "runner_commit": git("rev-parse", "HEAD"),
         "prompt_version": hashlib.sha256((HERE / "task_prompts.py").read_bytes()).hexdigest(),
         "model": "gpt-6.2-sol", "reasoning_effort": "low", "runtime": runtime,
+        "launcher_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                            for p in launcher.iterdir()},
         "image_id": subprocess.check_output(
             ["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"], text=True
         ).strip(),
@@ -192,39 +216,58 @@ def run(args):
     }
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(study, output, pair, arm, core, auth)
+        futures = [pool.submit(study, output, pair, arm, core, auth, manifest["image_id"])
                    for pair in range(1, 4) for arm in ARMS]
         for future in concurrent.futures.as_completed(futures):
             future.result()
     export(output)
 
 
-def export(output):
+def export(output, review_path=None):
     rows = [json.loads(p.read_text()) for p in (output / "logs").glob("*.row.json")]
+    reviews = json.loads(review_path.read_text()) if review_path else {}
     rows.sort(key=lambda r: (r["pair"], ARMS.index(r["condition"]),
                              ("seed", *TASKS).index(r["task"]), r["attempt"]))
+    unknown = reviews.keys() - {r["log"] for r in rows}
+    if unknown:
+        raise ValueError(f"Reviews have no matching sessions: {', '.join(sorted(unknown))}")
     with (output / "results.jsonl").open("w") as stream:
         for row in rows:
+            row["automated_grade"] = row["solved"]
+            row["usage_missing"] = row["tokens"] is None or (
+                not isinstance(row["usage"].get("cached_input_tokens"), int)
+            )
+            review = reviews.get(row["log"])
+            if review:
+                calls = {call["id"] for call in row["cl_mcp_calls"]}
+                if review["thread_id"] != row["thread_id"] or not set(review["tool_items"]) <= calls:
+                    raise ValueError(f"Review does not match transcript for {row['log']}")
+                row["review"] = review
+            if row["task"] in ("author", "opposite") and row["automated_grade"] is True:
+                row["solved"] = review["task_evidence_passed"] if review else None
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
 def summarize(path):
     rows = read_events(path)
-    print("| Pair | Condition | Passed/scored | Startup passed/planned | Known tokens | Missing usage | Seconds | REPL trips |")
-    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    print("| Pair | Condition | Passed/planned tasks | Unscored tasks | Startup passed/planned sessions | Known tokens | Missing usage | Seconds | REPL trips |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for pair in (1, 2, 3, "All"):
         for arm in ARMS:
             group = [r for r in rows if r["condition"] == arm and (pair == "All" or r["pair"] == pair)]
             passed = sum(r["solved"] is True for r in group)
             scored = sum(r["solved"] is not None for r in group)
             startup = sum((r["startup"] or {}).get("status") == "passed" for r in group)
-            planned = (6 if arm == "catalog" else 5) * (3 if pair == "All" else 1)
+            pairs = 3 if pair == "All" else 1
+            planned_tasks = len(TASKS) * pairs
+            planned_sessions = planned_tasks + (pairs if arm == "catalog" else 0)
+            missing_usage = planned_sessions - sum(not r["usage_missing"] for r in group)
             tokens = [r["tokens"] for r in group if r["tokens"] is not None]
             seconds = sum(r["seconds"] for r in group)
             trips = sum(r["repl_round_trips"] for r in group)
             known = f"{sum(tokens):,}" if tokens else "missing"
-            print(f"| {pair} | {arm} | {passed}/{scored} | {startup}/{planned} | {known} | "
-                  f"{planned - len(tokens)} | {seconds:.1f} | {trips} |")
+            print(f"| {pair} | {arm} | {passed}/{planned_tasks} | {planned_tasks - scored} | "
+                  f"{startup}/{planned_sessions} | {known} | {missing_usage} | {seconds:.1f} | {trips} |")
     print("\n| Pair | Task | Catalog tokens | Source tokens | Difference |\n| --- | --- | ---: | ---: | ---: |")
     for pair in range(1, 4):
         for task in ("reuse", "adapt"):
@@ -247,11 +290,12 @@ def main():
     aggregate.add_argument("results", type=Path)
     recover = commands.add_parser("export")
     recover.add_argument("output", type=Path)
+    recover.add_argument("--review", type=Path, help="Transcript review JSON keyed by log filename")
     args = parser.parse_args()
     if args.command == "run":
         run(args)
     elif args.command == "export":
-        export(args.output)
+        export(args.output, args.review)
     else:
         summarize(args.results)
 

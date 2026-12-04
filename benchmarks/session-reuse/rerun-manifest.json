@@ -1,0 +1,16 @@
+{
+  "cl_skills_commit": "c6af62d8aa17782bdb2939b6bbef5ebbb16fbd6b",
+  "runner_commit": "a86d397b42c7c9f74f0ff4d89743b53b65d8e787",
+  "prompt_version": "fdaced9f7ae40e1a06761733868decf9b9793bccddda5efab1ec780260a7c01d",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "runtime": {
+    "cl-mcp": "73a93d072e4eb52063309f7c0532c9329a5ba3ab",
+    "cl-spec": "87c90fc884501d2754c7e306cfaef93c2e624c64",
+    "quicklisp": "2024-10-12",
+    "codex": "codex-cli 0.174.0"
+  },
+  "image_id": "sha256:2d482e5fb56d42fb5cc6ba2d8967126bb58381503c2fbbd8b6861db108751c36",
+  "planned_sessions": 33,
+  "parallel_arms": 6
+}
