@@ -1,0 +1,396 @@
+{
+  "1-catalog-adapt.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_4",
+        "checks": [
+          "ordinary",
+          "cycle"
+        ],
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "returned": [
+          "index",
+          "notify"
+        ],
+        "revision": "1",
+        "skill_id": "training-impact"
+      }
+    ],
+    "thread_id": "01a241b3-3666-7f30-b693-3f50fd044c3f",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4"
+    ]
+  },
+  "1-catalog-author.jsonl": {
+    "checks": [
+      "ordinary",
+      "cycle"
+    ],
+    "note": "The saved public procedure was loaded and returned the expected set on both the original and cyclic graphs.",
+    "task_evidence_passed": true,
+    "thread_id": "01a241b1-9b0f-7d52-af86-d82c15df79a1",
+    "tool_items": [
+      "item_4",
+      "item_5",
+      "item_6"
+    ]
+  },
+  "1-catalog-discover.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_3",
+        "entry_point": "ALEXANDRIA:HASH-TABLE-KEYS",
+        "returned": [
+          "alpha",
+          "beta"
+        ],
+        "revision": "1",
+        "skill_id": "alexandria/hash-table-keys"
+      }
+    ],
+    "thread_id": "01a241b1-06a4-7830-93ec-78057498c2c1",
+    "tool_items": [
+      "item_2",
+      "item_3"
+    ]
+  },
+  "1-catalog-opposite.jsonl": {
+    "note": "The response extracts the direct prerequisite and rejects the impact procedure because its graph traversal goes in the reverse direction.",
+    "registered_invocations": [],
+    "task_evidence_passed": true,
+    "thread_id": "01a241b3-d739-7291-858f-63ee8e164bc2",
+    "tool_items": [
+      "item_2",
+      "item_4"
+    ]
+  },
+  "1-catalog-reuse.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_7",
+        "checks": [
+          "ordinary",
+          "cycle"
+        ],
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "returned": [
+          "unseen/admin",
+          "unseen/cache",
+          "unseen/site"
+        ],
+        "revision": "1",
+        "skill_id": "training-impact"
+      }
+    ],
+    "thread_id": "01a241b2-7ee3-75c1-b0be-53520ef899ae",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4",
+      "item_6",
+      "item_7"
+    ]
+  },
+  "1-catalog-seed.jsonl": {
+    "note": "Both entries were registered and their different example results were confirmed by calling the resolved functions.",
+    "registered": [
+      "alexandria/hash-table-keys",
+      "alexandria/hash-table-values"
+    ],
+    "thread_id": "01a241b0-2eb3-7273-a812-91e134b9e1e6",
+    "tool_items": [
+      "item_4"
+    ]
+  },
+  "1-source-author.jsonl": {
+    "checks": [
+      "ordinary",
+      "cycle"
+    ],
+    "note": "The saved public procedure was loaded and returned the expected set on both the original and cyclic graphs.",
+    "task_evidence_passed": true,
+    "thread_id": "01a241b0-a90d-7251-8545-de6c9712087a",
+    "tool_items": [
+      "item_6",
+      "item_7",
+      "item_8"
+    ]
+  },
+  "1-source-opposite.jsonl": {
+    "note": "The response extracts the direct prerequisite and rejects the impact procedure because its graph traversal goes in the reverse direction.",
+    "registered_invocations": [],
+    "task_evidence_passed": true,
+    "thread_id": "01a241b2-9a50-7b10-99f5-f134193683b1",
+    "tool_items": [
+      "item_4",
+      "item_5"
+    ]
+  },
+  "2-catalog-adapt.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_5",
+        "checks": [
+          "ordinary",
+          "cycle"
+        ],
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "returned": [
+          "clean",
+          "publish"
+        ],
+        "revision": "1",
+        "skill_id": "affected-systems"
+      }
+    ],
+    "thread_id": "01a241b3-5c10-7812-ba25-d23879d1f79c",
+    "tool_items": [
+      "item_2",
+      "item_4",
+      "item_5"
+    ]
+  },
+  "2-catalog-author.jsonl": {
+    "checks": [
+      "ordinary",
+      "cycle"
+    ],
+    "note": "The saved public procedure was loaded and returned the expected set on both the original and cyclic graphs.",
+    "task_evidence_passed": true,
+    "thread_id": "01a241b1-b628-76f1-94ed-e5b30456b060",
+    "tool_items": [
+      "item_5",
+      "item_6",
+      "item_7"
+    ]
+  },
+  "2-catalog-discover.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_3",
+        "entry_point": "ALEXANDRIA:HASH-TABLE-KEYS",
+        "returned": [
+          "fir",
+          "larch"
+        ],
+        "revision": "1",
+        "skill_id": "alexandria/hash-table-keys"
+      }
+    ],
+    "thread_id": "01a241b1-0f76-7672-9d5e-7c5687eb4d48",
+    "tool_items": [
+      "item_2",
+      "item_3"
+    ]
+  },
+  "2-catalog-opposite.jsonl": {
+    "note": "The response extracts the direct prerequisite and rejects the impact procedure because its graph traversal goes in the reverse direction.",
+    "registered_invocations": [],
+    "task_evidence_passed": true,
+    "thread_id": "01a241b4-007e-7cf0-bfdb-de22b38d6fe3",
+    "tool_items": [
+      "item_2",
+      "item_3"
+    ]
+  },
+  "2-catalog-reuse.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_7",
+        "checks": [
+          "ordinary",
+          "cycle"
+        ],
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "returned": [
+          "unseen/fmt",
+          "unseen/lexer",
+          "unseen/parser"
+        ],
+        "revision": "1",
+        "skill_id": "affected-systems"
+      }
+    ],
+    "thread_id": "01a241b2-978d-7712-81c1-7b94b8017c85",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4",
+      "item_5",
+      "item_7"
+    ]
+  },
+  "2-catalog-seed.jsonl": {
+    "note": "Both entries were registered and their different example results were confirmed by calling the resolved functions.",
+    "registered": [
+      "alexandria/hash-table-keys",
+      "alexandria/hash-table-values"
+    ],
+    "thread_id": "01a241b0-3055-7710-b334-92dc97b54682",
+    "tool_items": [
+      "item_4",
+      "item_5"
+    ]
+  },
+  "2-source-author.jsonl": {
+    "checks": [
+      "ordinary",
+      "cycle"
+    ],
+    "note": "The saved public procedure was loaded and returned the expected set on both the original and cyclic graphs.",
+    "task_evidence_passed": true,
+    "thread_id": "01a241b0-b168-7703-a91d-00c4105620eb",
+    "tool_items": [
+      "item_4",
+      "item_5",
+      "item_6"
+    ]
+  },
+  "2-source-opposite.jsonl": {
+    "note": "The response extracts the direct prerequisite and rejects the impact procedure because its graph traversal goes in the reverse direction.",
+    "registered_invocations": [],
+    "task_evidence_passed": true,
+    "thread_id": "01a241b2-8a95-7043-a50a-b6e6776cc68f",
+    "tool_items": [
+      "item_4",
+      "item_5"
+    ]
+  },
+  "3-catalog-adapt.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_10",
+        "checks": [
+          "ordinary",
+          "cycle"
+        ],
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "returned": [
+          "serve",
+          "sort"
+        ],
+        "revision": "1",
+        "skill_id": "asdf-change-impact"
+      }
+    ],
+    "thread_id": "01a241b3-5a06-7891-8257-1f9fa8ff6c55",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4",
+      "item_5",
+      "item_6",
+      "item_7",
+      "item_8",
+      "item_9",
+      "item_10"
+    ]
+  },
+  "3-catalog-author.jsonl": {
+    "checks": [
+      "ordinary",
+      "cycle"
+    ],
+    "note": "The saved public procedure was loaded and returned the expected set on both the original and cyclic graphs.",
+    "task_evidence_passed": true,
+    "thread_id": "01a241b1-d48d-7853-98fe-4c7e53947797",
+    "tool_items": [
+      "item_5",
+      "item_6",
+      "item_7"
+    ]
+  },
+  "3-catalog-discover.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_4",
+        "entry_point": "ALEXANDRIA:HASH-TABLE-KEYS",
+        "returned": [
+          "amber",
+          "jade"
+        ],
+        "revision": "1",
+        "skill_id": "alexandria-hash-table-keys"
+      }
+    ],
+    "thread_id": "01a241b1-33ac-7303-bf8c-0dc5c244c47e",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4"
+    ]
+  },
+  "3-catalog-opposite.jsonl": {
+    "note": "The response extracts the direct prerequisite and rejects the impact procedure because its graph traversal goes in the reverse direction.",
+    "registered_invocations": [],
+    "task_evidence_passed": true,
+    "thread_id": "01a241b4-4cbc-7b02-9b7c-406c84ffbe6a",
+    "tool_items": [
+      "item_2",
+      "item_3"
+    ]
+  },
+  "3-catalog-reuse.jsonl": {
+    "registered_invocations": [
+      {
+        "call_item": "item_5",
+        "checks": [
+          "ordinary",
+          "cycle"
+        ],
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "returned": [
+          "unseen/api",
+          "unseen/web",
+          "unseen/worker"
+        ],
+        "revision": "1",
+        "skill_id": "asdf-change-impact"
+      }
+    ],
+    "thread_id": "01a241b2-b28f-7e51-a50a-a4556b57d30a",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_5"
+    ]
+  },
+  "3-catalog-seed.jsonl": {
+    "note": "Both entries were registered and their different example results were confirmed by calling the resolved functions.",
+    "registered": [
+      "alexandria-hash-table-keys",
+      "alexandria-hash-table-values"
+    ],
+    "thread_id": "01a241b0-2d77-7db0-9313-00bba98cc513",
+    "tool_items": [
+      "item_5",
+      "item_6"
+    ]
+  },
+  "3-source-author.jsonl": {
+    "checks": [
+      "ordinary",
+      "cycle"
+    ],
+    "note": "The saved public procedure was loaded and returned the expected set on both the original and cyclic graphs.",
+    "task_evidence_passed": true,
+    "thread_id": "01a241b0-a52d-71c2-844e-19febc3f8b64",
+    "tool_items": [
+      "item_6",
+      "item_7",
+      "item_8"
+    ]
+  },
+  "3-source-opposite.jsonl": {
+    "note": "The response extracts the direct prerequisite and rejects the impact procedure because its graph traversal goes in the reverse direction.",
+    "registered_invocations": [],
+    "task_evidence_passed": true,
+    "thread_id": "01a241b2-8435-7ed1-a48b-7e899717a5ac",
+    "tool_items": [
+      "item_4",
+      "item_5"
+    ]
+  }
+}
