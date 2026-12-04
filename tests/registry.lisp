@@ -56,3 +56,34 @@
                   (sample-skill :checks '((:kind :property :name "p" :minimum-trials -1))))
                  'type-error))
     (ok (not (cl-skills:find-skill directory "hash-keys" "1")))))
+
+(deftest registry-retries-with-reordered-nested-fields
+  (with-catalog (directory)
+    (let ((first-example '(:name "a" :input "1" :output "2"))
+          (second-example '(:name "b" :input "2" :output "3"))
+          (first-result '(:kind :example :name "a" :outcome :passed)))
+      (cl-skills:register-skill
+       directory (sample-skill :examples (list first-example second-example)))
+      (ok (cl-skills:register-skill
+           directory (sample-skill :examples
+                                   (list '(:output "2" :input "1" :name "a") second-example))))
+      (ok (signals (cl-skills:register-skill
+                    directory (sample-skill :examples (list second-example first-example)))
+                   'cl-skills:skill-revision-conflict))
+      (let* ((call (list :tool "rove" :tool-version "test" :execution-status :completed
+                         :selection '("a") :results (list first-result)))
+             (reordered (list :results '((:name "a" :outcome :passed :kind :example))
+                              :tool-version "test" :tool "rove"
+                              :selection '("a") :execution-status :completed))
+             (second-call (list :tool "rove" :tool-version "test" :execution-status :completed
+                                :selection '("b")
+                                :results '((:kind :example :name "b" :outcome :passed))))
+             (report (list :run-id "run" :implementation-revision "alexandria-1"
+                           :environment-id "E1" :calls (list call second-call))))
+        (cl-skills:record-verification directory "hash-keys" "1" report)
+        (setf (getf report :calls) (list reordered second-call))
+        (ok (cl-skills:record-verification directory "hash-keys" "1" report))
+        (setf (getf report :calls) (list second-call reordered))
+        (ok (signals (cl-skills:record-verification directory "hash-keys" "1" report)
+                     'cl-skills/src/registry:catalog-history-conflict))
+        (ok (= 1 (length (cl-skills:list-verifications directory "hash-keys" "1"))))))))

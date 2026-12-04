@@ -71,7 +71,10 @@
                    (unless (stringp next)
                      (error 'unexpected-demo-source :expected next
                                                     :actual :unsupported-dependency))
-                   (push next work))))))
+                   (push next work))
+                 (dolist (component (asdf:required-components definition :other-systems t))
+                   (let ((owner (asdf:component-system component)))
+                     (when owner (push (asdf:component-name owner) work))))))))
 
 (defun load-demo-skill (skill lock)
   "Load the fixed demo sources and return the entry point, revision and environment ID."

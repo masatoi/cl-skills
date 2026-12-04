@@ -84,6 +84,37 @@
                  (list :rejected
                        (cl-skills/tests/support/demo-loader::expected-source error)))))))))))
 
+(deftest demo-loader-requires-locked-load-plan-dependencies
+  (with-catalog (directory)
+    (write-shadowed-system directory)
+    (with-open-file (stream (merge-pathnames "cl-skills-plan-consumer.asd" directory)
+                            :direction :output)
+      (write-line "(asdf:defsystem \"cl-skills-plan-consumer\"
+  :in-order-to ((asdf:load-op (asdf:load-op \"cl-skills-shadow-test\"))))" stream))
+    (flet ((attempt (systems)
+             (cl-skills/tests/support/demo-loader:run-demo-script
+              directory
+              (list
+               `(asdf:initialize-source-registry
+                 '(:source-registry (:directory ,directory) :inherit-configuration))
+               `(write
+                 (handler-case
+                     (progn
+                       (cl-skills/tests/support/demo-loader:load-demo-skill
+                        (cl-skills:make-skill :system "cl-skills-plan-consumer"
+                                              :package "CL-SKILLS-SHADOW-TEST" :symbol "INVOKE"
+                                              :implementation-revision "fixture")
+                        (cl-skills/tests/support/demo-loader:make-demo-lock ',systems))
+                       :loaded)
+                   (cl-skills/tests/support/demo-loader::unexpected-demo-source (error)
+                     (list :rejected
+                           (cl-skills/tests/support/demo-loader::expected-source error)
+                           (asdf:component-loaded-p "cl-skills-shadow-test")))))))))
+      (ok (equal (attempt '(("cl-skills-plan-consumer" "fixture")))
+                 '(:rejected "cl-skills-shadow-test" nil)))
+      (ok (eq :loaded (attempt '(("cl-skills-plan-consumer" "fixture")
+                                 ("cl-skills-shadow-test" "fixture"))))))))
+
 (deftest demo-environment-id-survives-lock-readback
   (let* ((identifier (uiop:symbol-call :cl-skills/tests/support/demo-loader :make-demo-lock
                                        '(("alexandria" "fixture"))))

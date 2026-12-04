@@ -34,11 +34,11 @@ cl-skills 本体は Common Lisp と ASDF で動く。カタログの各更新は
   (assert (equal '("alpha") (funcall (cl-skills:resolve-skill-function skill) table))))
 ```
 
-別 REPL ではシステムをロードし直し、同じディレクトリを検索する。候補の `skill-purpose`、`skill-preconditions`、`skill-examples` と `skill-checks` を参照できる。上の `example-local-release` は作例の版名である。実証のように固定ソースを確認する場合は、実際のリリースを記録し、`tests/support/demo-loader.lisp` の `make-demo-lock` と `load-demo-skill` を使う。後者は関数、照合した実装版、環境 ID を返す。
+別 REPL ではシステムをロードし直し、同じディレクトリを検索する。候補の `skill-purpose`、`skill-preconditions`、`skill-examples` と `skill-checks` を参照できる。上の `example-local-release` は作例の版名である。実証のように固定ソースを確認する場合は、実際のリリースを記録し、`tests/support/demo-loader.lisp` の `make-demo-lock` と `load-demo-skill` を使う。後者は ASDF の実行計画にある依存システムもロックされていることを確かめ、関数、照合した実装版、環境 ID を返す。
 
 ## 検証履歴の記録
 
-`record-verification` に渡すレポートの `run-id` は、同じ実装と環境で必須チェック一式を確認した単位である。各 `:calls` 要素はツール名・版、選択、実行状態、個々の結果を含む。例チェックの成功を保存する最小例を示す。
+`record-verification` に渡すレポートの `run-id` は、同じ実装と環境で必須チェック一式を確認した単位である。各 `:calls` 要素はツール名・版、実行状態、個々の結果、`:selection` に実行対象のチェック名のリストを含む。中断前に観測した不合格も、対象チェック名と一致する場合は不合格として扱う。例チェックの成功を保存する最小例を示す。
 
 ```lisp
 (cl-skills:record-verification

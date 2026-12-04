@@ -116,7 +116,7 @@
     :effective-trials :cases :seed :trials :profile :verification-gaps :counterexample
     :reasons :reason :passed :failed :interrupted :not-run :incomplete :verified
     :missing-result :definition-mismatch :insufficient-trials :case-not-reached
-    :check-incomplete :run-interrupted :check-failed :call-metadata-missing
+    :check-incomplete :run-interrupted :check-failed :call-metadata-missing :selection-mismatch
     :completed :original-status :requested-trials
     :usage :usage-id :terms :decision :selected :rejected :entry-point :adaptation))
 
@@ -238,6 +238,15 @@
              (and (string= id (first record)) (string= revision (second record))))
            records))
 
+(defun same-skill-record-p (left right)
+  (loop for field in *skill-fields*
+        for left-value in left
+        for right-value in right
+        always (if (member field '(:examples :checks))
+                   (equal (mapcar #'ordered-event-fields left-value)
+                          (mapcar #'ordered-event-fields right-value))
+                   (equal left-value right-value))))
+
 (defun register-skill (catalog-directory skill)
   "Persist SKILL once per ID and revision in CATALOG-DIRECTORY."
   (multiple-value-bind (records generation history) (read-catalog catalog-directory)
@@ -245,7 +254,7 @@
            (saved (find-record (skill-id skill) (skill-revision skill) records)))
       (cond ((null saved)
              (save-catalog catalog-directory generation (cons entry records) history))
-            ((not (equal saved entry))
+            ((not (same-skill-record-p saved entry))
              (error 'skill-revision-conflict :id (skill-id skill)
                                              :revision (skill-revision skill))))))
   skill)
@@ -272,7 +281,11 @@
     (and (eq entry-kind kind) (equal entry-id id) (equal entry-revision revision))))
 
 (defun ordered-event-fields (event)
-  (sort (loop for (key value) on event by #'cddr collect (list key value))
+  (sort (loop for (key value) on event by #'cddr
+              collect (list key
+                            (if (member key '(:calls :results :reasons))
+                                (mapcar #'ordered-event-fields value)
+                                value)))
         #'string< :key (lambda (field) (symbol-name (first field)))))
 
 (defun store-history (directory kind id revision event-key event)

@@ -122,3 +122,42 @@
                                              :selection '("one") :execution-status :failed
                                              :results (list result))))
       (ok (eql :incomplete (status directory))))))
+
+(deftest verification-uses-only-observations-from-the-selection
+  (with-catalog (directory)
+    (cl-skills:register-skill directory (sample-skill :checks '((:kind :example :name "one"))))
+    (let ((success '(:kind :example :name "one" :outcome :passed))
+          (failure '(:kind :example :name "one" :outcome :failed :counterexample nil)))
+      (flet ((observation (selection result execution-status)
+               (list :tool "rove" :tool-version "test" :selection selection
+                     :execution-status execution-status :results (list result))))
+        (record-report directory (report "unselected-pass"
+                                         (observation '("other") success :completed)))
+        (ok (eq :incomplete (status directory)))
+        (ok (find :selection-mismatch
+                  (getf (first (cl-skills:list-verifications directory "hash-keys" "1"))
+                        :reasons)
+                  :key (lambda (reason) (getf reason :reason))))
+        (record-report directory (report "unselected-fail"
+                                         (observation '("other") failure :interrupted)))
+        (ok (eq :incomplete (status directory)))
+        (record-report directory (report "interrupted-pass"
+                                         (observation '("one") success :interrupted)))
+        (ok (eq :incomplete (status directory)))
+        (record-report directory (report "interrupted-fail"
+                                         (observation '("one") failure :interrupted)))
+        (ok (eq :failed (status directory)))))))
+
+(deftest verification-does-not-infer-a-missing-tool-version
+  (with-catalog (directory)
+    (let* ((fixture (symbol-value (find-symbol "*PROPERTY-RESULT*"
+                                               :cl-skills/tests/fixtures/cl-spec-results)))
+           (data (copy-list fixture)))
+      (remf data :provenance)
+      (let* ((call (uiop:symbol-call :cl-skills/tests/support/spec-evidence :cl-spec-call data))
+             (check (uiop:symbol-call :cl-skills/tests/support/spec-evidence
+                                     :cl-spec-required-check call)))
+        (cl-skills:register-skill directory (sample-skill :checks (list check)))
+        (record-report directory (report "missing-tool-version" call))
+        (ok (null (getf call :tool-version)))
+        (ok (eq :incomplete (status directory)))))))

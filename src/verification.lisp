@@ -42,23 +42,35 @@
         :missing-result)))
 
 (defun identifiable-call-p (call)
-  (and (stringp (getf call :tool))
-       (plusp (length (getf call :tool)))
-       (stringp (getf call :tool-version))
-       (plusp (length (getf call :tool-version)))
-       (consp (getf call :selection))))
+  (let ((selection (getf call :selection)))
+    (and (stringp (getf call :tool))
+         (plusp (length (getf call :tool)))
+         (stringp (getf call :tool-version))
+         (plusp (length (getf call :tool-version)))
+         (consp selection)
+         (every #'stringp selection))))
 
 (defun report-reasons (checks report)
   (let ((results nil)
         (reasons nil))
     (dolist (call (getf report :calls))
-      (cond ((not (identifiable-call-p call))
-             (push (list :reason :call-metadata-missing
-                         :selection (getf call :selection)) reasons))
-            ((not (eq (getf call :execution-status) :completed))
-             (push (list :reason :run-interrupted
-                         :selection (getf call :selection)) reasons))
-            (t (dolist (result (getf call :results)) (push result results)))))
+      (let* ((selection (getf call :selection))
+             (execution-status (getf call :execution-status))
+             (completed-p (eq execution-status :completed)))
+        (cond ((not (identifiable-call-p call))
+               (push (list :reason :call-metadata-missing :selection selection) reasons))
+              (t
+               (unless completed-p
+                 (push (list :reason :run-interrupted :selection selection) reasons))
+               (dolist (result (getf call :results))
+                 (cond ((not (member (getf result :name) selection :test #'equal))
+                        (push (list :reason :selection-mismatch :selection selection
+                                    :name (getf result :name))
+                              reasons))
+                       ((or completed-p
+                            (and (member execution-status '(:interrupted :incomplete :failed))
+                                 (eq (getf result :outcome) :failed)))
+                        (push result results))))))))
     (dolist (check checks)
       (let ((reason (check-reason check results)))
         (when reason

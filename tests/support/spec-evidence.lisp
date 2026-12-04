@@ -64,12 +64,12 @@
                                                     (getf evidence :limitations)))
                  :counterexample saved-counterexample)))
     (list :tool "cl-spec"
-          :tool-version (getf (getf data :provenance) :cl-spec-version "unknown")
+          :tool-version (getf (getf data :provenance) :cl-spec-version)
           :execution-status (if (and (eql (getf data :schema-version) 1)
                                      (member raw-status '(:passed :failed)))
                                 :completed
                                 :incomplete)
-          :selection (list (evidence-note kind) (getf result :name))
+          :selection (list (getf result :name))
           :results (list result))))
 
 (defun cl-spec-required-check (call &key (minimum-trials 1) required-cases)
