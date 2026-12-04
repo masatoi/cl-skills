@@ -44,14 +44,24 @@ def verification_example():
 (assert (eq :verified (cl-skills:verification-status directory id revision "{STUDY_ENVIRONMENT}")))'''
 
 
+def verification_lookup_example():
+    return """(cl-skills:verification-status catalog
+                               (cl-skills:skill-id skill)
+                               (cl-skills:skill-revision skill)
+                               environment-id)"""
+
+
 def search_prompt(pair, task, arm):
-    shared = f"""採用候補の実装版と今回の環境 "{STUDY_ENVIRONMENT}" に対応する証拠を
- (cl-skills:verification-status catalog id revision "{STUDY_ENVIRONMENT}") で照会し、
-状態を REPL の応答に含めて判断に使ってください。同じ版と環境で :verified なら保存済みの例を
-根拠にできます。今回の入力が前提を満たすかと実行結果は確認してください。
+    shared = f"""catalog はカタログの保存先、skill は検索して採用を検討する登録エントリ、
+environment-id は今回の環境 "{STUDY_ENVIRONMENT}" です。
+第3引数には登録エントリのスキル版を渡してください。
+{verification_lookup_example()}
+状態を REPL の応答に含め、同じスキル版と環境で :verified なら保存済みの例を判断の根拠にできます。
+今回の入力が前提を満たすかと実行結果は確認してください。
 """
     original = task_prompts(pair, "catalog")[task]
     return original + "\n" + shared + (SEARCH_FALLBACK if arm == "improved" else "")
+
 
 def task_prompts(pair, condition):
     a, b, v1, v2, nodes, jobs = PAIRS[pair - 1]

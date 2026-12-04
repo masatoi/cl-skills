@@ -6,6 +6,11 @@ and the execution status alongside the outcomes. Its example checks
 the Lisp excerpt from the actual prompt after running the ordinary and
 cyclic checks. It confirms the old report is `:incomplete`, the corrected
 report is `:verified`, and a fresh cl-mcp worker can read that state.
+The reader uses the registered skill revision as the verification lookup
+key. A regression records evidence for `catalog-v2` /
+`implementation-v3`, searches the persisted catalog in a new worker,
+and runs the exact query from the task prompt. It returns `:verified`
+with the skill revision and `:unverified` with the implementation revision.
 
 ## Protocol
 
@@ -77,8 +82,14 @@ three direct-dependency tasks.
 
 The improved prompt used 47,933 fewer cumulative tokens (4.0%).
 Cached input fell by 103,040 tokens and uncached input plus output
-increased by 55,107 (30.4%). Five of the eight saved REPL trips were in
-applicability tasks.
+increased by 55,107 (30.4%). The split by task type traces the cumulative
+savings to applicability.
+
+| Tasks per arm | REPL trips (baseline / improved) | Cumulative tokens (baseline / improved) | Improved minus baseline |
+| --- | --- | --- | ---: |
+| Reuse and adaptation (6) | 21 / 18 | 786,851 / 788,223 | +1,372 |
+| Applicability (3) | 13 / 8 | 416,385 / 367,080 | -49,305 |
+| All tasks (9) | 34 / 26 | 1,203,236 / 1,155,303 | -47,933 |
 
 | Pair | Task | First candidate (baseline / improved) | All REPL trips (baseline / improved) | Cumulative tokens (baseline / improved) |
 | --- | --- | --- | --- | --- |
@@ -93,19 +104,26 @@ applicability tasks.
 | 3 | Applicability | 2 / 1 | 4 / 3 | 117,588 / 115,900 |
 
 All 18 model sessions queried the stored evidence and received
-`:verified` for the impact candidate. None of the six baseline reuse and
-adaptation sessions replayed the examples. Three improved sessions did
-additional checking after the query. Pair 1's improved unseen-ASDF
-session reran both examples and the improved adaptations in pairs 2 and 3
-reran the ordinary example.
+`:verified` for the impact candidate. In 14 sessions, at least one lookup
+used the implementation revision as its key. Three sessions used the
+literal `"1"` throughout, and one read the skill revision from the entry.
+Both revision fields were `"1"` in the measured fixtures, so the returned
+status was correct in all 18 sessions. The published task prompt retrieves
+the skill ID and the skill revision from the selected entry.
+
+The six baseline reuse and adaptation sessions used the saved evidence
+without rerunning the examples. Pair 1's improved unseen-ASDF session reran
+both examples after the query, and the improved adaptations in pairs 2 and
+3 reran the ordinary example.
 
 Pair 3's baseline adaptation found the candidate through `impact` in
 `item_2`, the first search, even though `dependency` does not match the
-registered word `dependencies`. The improved session used
-`dependencies` and `impact` and also found the candidate in its first
-reply. Both used three REPL trips to complete adaptation. The first
-search returned the candidate in every session, so the study leaves the
-effect of recovery after an empty search unmeasured.
+registered word `dependencies`. Both used three REPL trips to complete
+adaptation. All nine improved sessions used `dependencies` and `impact`
+on their first search. The example included the exact terms that had
+found the candidate in PR #2. The first search returned the candidate in
+every session, so the study leaves recovery after an empty search
+unmeasured.
 
 In pair 1's baseline applicability session, the first reply already
 identified the candidate. The model then repeated searches and inspected
@@ -123,12 +141,20 @@ especially when the first choice of words misses the catalog.
 
 See [session results](search-ab-results.jsonl),
 [transcript review](search-ab-review.json), and the
-[manifest](search-ab-manifest.json). The author example was subsequently
-tested with different catalog and implementation revision strings.
-The published example obtains the implementation revision from the
-registered entry. The measured fixtures had matching revision strings,
-and the rendered A/B prompts were identical before and after this
-author-only refinement.
+[manifest](search-ab-manifest.json). The recorded prompt hashes refer to
+the measured versions. The reproduction commands now use the clarified
+lookup in both arms. The original 18 sessions predate that clarification.
+
+## Controlled recovery experiment
+
+Searching the frozen pair 3 catalog for
+`("graph" "dependency" "reachability" "closure")` reproduced the `NIL`
+response from PR #2 in a fresh cl-mcp worker. Start both arms with that
+response. Use an unrelated domain in the improved prompt example.
+Record whether each session finds the impact candidate, how many more
+REPL replies it takes, and which API returns the hit. A reply that tries
+both APIs should identify whether the query or the catalog listing
+supplied the candidate.
 
 ## Reproduction
 

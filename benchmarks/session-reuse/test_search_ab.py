@@ -6,9 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from run import IMAGE, docker_command, export, prepare_workspace, read_events
+from run import IMAGE, docker_command, export, mount, prepare_workspace, read_events
 from search_ab import FIXTURES, prepare_fixture, stage_task, verification_probe
-from task_prompts import SEARCH_FALLBACK, search_prompt, task_prompts, verification_example
+from task_prompts import (SEARCH_FALLBACK, STUDY_ENVIRONMENT, search_prompt, task_prompts,
+                          verification_example, verification_lookup_example)
 
 
 class SearchABTests(unittest.TestCase):
@@ -20,7 +21,7 @@ class SearchABTests(unittest.TestCase):
                     improved = search_prompt(pair, task, "improved")
                     self.assertNotIn(SEARCH_FALLBACK, baseline)
                     self.assertEqual(improved.replace(SEARCH_FALLBACK, ""), baseline)
-                    self.assertIn("cl-skills:verification-status", baseline)
+                    self.assertIn(verification_lookup_example(), baseline)
         self.assertIn(verification_example(), task_prompts(1, "catalog")["author"])
 
     def test_author_example_persists_verified_status_in_a_fresh_worker(self):
@@ -50,7 +51,7 @@ class SearchABTests(unittest.TestCase):
             self.assertTrue(observation["passed"])
             self.assertIn(":verified", observation["result"])
 
-    def test_evidence_uses_implementation_revision_from_the_entry(self):
+    def test_distinct_revisions_are_recorded_and_looked_up_in_fresh_workers(self):
         with tempfile.TemporaryDirectory() as temporary:
             work = Path(temporary) / "work"
             prepare_workspace(work, "catalog", "HEAD")
@@ -75,6 +76,24 @@ class SearchABTests(unittest.TestCase):
                 capture_output=True, text=True, timeout=150,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            lookup = f'''(let* ((catalog #p"/work/catalog/")
+       (environment-id "{STUDY_ENVIRONMENT}")
+       (skill (first (cl-skills:search-skills catalog '("copy")))))
+  (assert (equal (list (cl-skills:skill-revision skill)
+                       (cl-skills:skill-implementation-revision skill))
+                 '("catalog-v2" "implementation-v3")))
+  (format nil "~(~s~)"
+          (list {verification_lookup_example()}
+                (cl-skills:verification-status catalog (cl-skills:skill-id skill)
+                                               (cl-skills:skill-implementation-revision skill)
+                                               environment-id))))'''
+            catalog_mount = mount(work / "catalog", "/work/catalog")
+            fresh = subprocess.run(
+                docker_command(work, "catalog", extra=catalog_mount) + ["evaluate"],
+                input=json.dumps({"code": lookup, "expected": '"(:verified :unverified)"'}),
+                capture_output=True, text=True, timeout=150,
+            )
+            self.assertEqual(fresh.returncode, 0, fresh.stdout + fresh.stderr)
 
     def test_first_candidate_counts_repl_replies_and_preserves_missing(self):
         with tempfile.TemporaryDirectory() as temporary:
