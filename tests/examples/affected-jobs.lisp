@@ -8,7 +8,6 @@
 (in-package #:cl-skills/tests/examples/affected-jobs)
 
 (deftest adapts-and-registers-job-workflow
-  (asdf:load-system "cl-skills/src/examples/affected-jobs")
   (with-catalog (directory)
     (let ((jobs (make-hash-table :test #'equal))
           (skill (cl-skills:make-skill

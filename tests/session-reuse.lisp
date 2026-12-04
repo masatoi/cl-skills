@@ -4,10 +4,7 @@
   (:use #:cl)
   (:import-from #:rove #:deftest #:ok)
   (:import-from #:cl-skills/tests/support/catalog #:with-catalog #:sample-skill)
-  (:import-from #:cl-skills/tests/support/demo-loader #:run-demo-script #:make-demo-lock)
-  (:import-from #:cl-skills/tests/support/spec-evidence #:cl-spec-call #:cl-spec-required-check)
-  (:import-from #:cl-skills/tests/fixtures/cl-spec-results
-                #:*contract-result* #:*property-result*))
+  (:import-from #:cl-skills/tests/support/demo-loader #:run-demo-script #:make-demo-lock))
 
 (in-package #:cl-skills/tests/session-reuse)
 
@@ -23,8 +20,11 @@
       (cl-skills:record-verification
        directory "hash-keys" "1"
        '(:run-id "example" :implementation-revision "alexandria-1" :environment-id "E1"
-         :calls ((:tool "rove" :results ((:kind :example :name "one" :outcome :passed))))))
-      (dolist (event (list accepted rejected accepted))
+         :calls ((:tool "rove" :tool-version "test" :execution-status :completed
+                  :selection ("one") :results ((:kind :example :name "one" :outcome :passed))))))
+      (dolist (event (list accepted rejected
+                           '(:decision :selected :entry-point "AFFECTED-NODES"
+                             :usage-id "job" :adaptation "ジョブ表を辺に変換" :terms ("影響"))))
         (uiop:symbol-call :cl-skills :record-skill-use directory "hash-keys" "1" event))
       (ok (equal (uiop:symbol-call :cl-skills :list-skill-uses directory "hash-keys" "1")
                  (list accepted rejected)))
@@ -41,12 +41,13 @@
            (lock (make-demo-lock (list (list system "fixture"))))
            (fixture (asdf:system-relative-pathname "cl-skills"
                                                   "tests/examples/fixtures/held-out-demo.asd"))
-           (calls (mapcar #'cl-spec-call (list *contract-result* *property-result*)))
            (skill (cl-skills:make-skill
                    :id "affected-nodes" :revision "1" :purpose "依存関係の影響"
                    :system system :package "CL-SKILLS/SRC/EXAMPLES/AFFECTED-NODES"
                    :symbol "AFFECTED-NODES" :implementation-revision "fixture"
-                   :checks (mapcar #'cl-spec-required-check calls))))
+                   :examples '((:name "registered-graph" :input "api depends on core"
+                                :output "api"))
+                   :checks '((:kind :example :name "registered-graph")))))
       (cl-skills:register-skill directory skill)
       (run-demo-script
        directory
@@ -55,11 +56,15 @@
         `(let ((skill (cl-skills:find-skill ,directory "affected-nodes" "1")))
            (multiple-value-bind (function revision environment)
                (cl-skills/tests/support/demo-loader:load-demo-skill skill ',lock)
-             (declare (ignore function))
+             (assert (equal (funcall function '(("api" "core")) "core") '("api")))
              (cl-skills:record-verification
               ,directory "affected-nodes" "1"
-              (list :run-id "fixture" :implementation-revision revision
-                    :environment-id environment :calls ',calls))
+              (list :run-id "example" :implementation-revision revision
+                    :environment-id environment
+                    :calls '((:tool "sbcl" :tool-version "test" :execution-status :completed
+                              :selection ("registered-graph")
+                              :results ((:kind :example :name "registered-graph"
+                                         :outcome :passed))))))
              (write :recorded)))))
       (ok (equal (run-demo-script
                   directory

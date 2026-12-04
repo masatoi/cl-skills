@@ -58,6 +58,42 @@
     :side-effects :examples :origin :implementation-revision :dependencies
     :system :package :symbol :checks))
 
+(defun proper-list-p (value)
+  (and (listp value) (ignore-errors (list-length value))))
+
+(deftype proper-list () '(satisfies proper-list-p))
+
+(defun validate-fields (value fields)
+  (check-type value proper-list)
+  (unless (and (evenp (length value))
+               (loop for (key item) on value by #'cddr
+                     always (member key fields)))
+    (error 'type-error :datum value :expected-type 'proper-list)))
+
+(defun validate-strings (value)
+  (check-type value proper-list)
+  (dolist (item value) (check-type item string)))
+
+(defun validate-skill (skill)
+  (dolist (value (list (skill-keywords skill) (skill-inputs skill)
+                       (skill-preconditions skill) (skill-dependencies skill)))
+    (validate-strings value))
+  (check-type (skill-examples skill) proper-list)
+  (dolist (example (skill-examples skill))
+    (validate-fields example '(:name :input :output))
+    (dolist (field '(:name :input :output))
+      (check-type (getf example field) string)))
+  (check-type (skill-checks skill) proper-list)
+  (dolist (check (skill-checks skill))
+    (validate-fields check '(:kind :name :definition-digest :minimum-trials :required-cases))
+    (check-type (getf check :name) string)
+    (check-type (getf check :kind) (member :example :function-spec :property))
+    (unless (eq (getf check :kind) :example)
+      (check-type (getf check :definition-digest) (or null string))
+      (check-type (getf check :minimum-trials) (integer 1))
+      (validate-strings (getf check :required-cases))))
+  skill)
+
 (defun skill-record (skill)
   (list (skill-id skill) (skill-revision skill) (skill-purpose skill)
         (skill-keywords skill) (skill-inputs skill) (skill-output skill)
@@ -78,7 +114,8 @@
     :effective-trials :cases :seed :trials :profile :verification-gaps :counterexample
     :reasons :reason :passed :failed :interrupted :not-run :incomplete :verified
     :missing-result :definition-mismatch :insufficient-trials :case-not-reached
-    :check-incomplete :run-interrupted :check-failed
+    :check-incomplete :run-interrupted :check-failed :call-metadata-missing
+    :completed :original-status :requested-trials
     :usage :usage-id :terms :decision :selected :rejected :entry-point :adaptation))
 
 (defun catalog-error (source reason)
@@ -150,11 +187,13 @@
         (values records history)))))
 
 (defun catalog-paths (directory)
-  (let ((pattern (make-pathname :name :wild :type "dat"
+  (let ((pattern (make-pathname :name :wild :type :wild
                                 :defaults (ensure-directory-pathname directory))))
     (sort (loop for path in (directory pattern)
                 for name = (pathname-name path)
-                for generation = (and (>= (length name) 9)
+                for generation = (and (member (pathname-type path) '("dat" "pending")
+                                              :test #'equal)
+                                      (stringp name) (>= (length name) 9)
                                       (string= "catalog-" name :end2 8)
                                       (ignore-errors (parse-integer name :start 8)))
                 when (and generation (plusp generation))
@@ -165,22 +204,32 @@
   (let* ((paths (catalog-paths directory))
          (next-generation (1+ (or (caar paths) 0))))
     (loop for (nil . path) in paths
-          do (handler-case
-                 (multiple-value-bind (records history) (read-snapshot path)
-                   (return (values records next-generation history)))
-               (end-of-file () nil))
+          when (equal (pathname-type path) "dat")
+            do (handler-case
+                   (multiple-value-bind (records history) (read-snapshot path)
+                     (dolist (record records) (validate-skill (record-skill record)))
+                     (return (values records next-generation history)))
+                 (end-of-file () (catalog-error path "incomplete published snapshot"))
+                 (type-error (condition)
+                   (catalog-error path (princ-to-string condition)))
+                 (stream-error (condition)
+                   (catalog-error path (princ-to-string condition))))
           finally (return (values nil next-generation nil)))))
 
 (defun save-catalog (directory generation records history)
-  (let ((path (merge-pathnames (format nil "catalog-~D.dat" generation)
-                               (ensure-directory-pathname directory))))
-    (ensure-directories-exist path)
-    (with-open-file (stream path :direction :output :if-does-not-exist :create
-                                :if-exists :error)
+  (let* ((path (merge-pathnames (format nil "catalog-~D.dat" generation)
+                                (ensure-directory-pathname directory)))
+         (pending (make-pathname :type "pending" :defaults path)))
+    (ensure-directories-exist pending)
+    (with-open-file (stream pending :direction :output :if-does-not-exist :create
+                                   :if-exists :error)
       (write-line "CL-SKILLS" stream)
       (write-value (if history 2 1) stream)
       (write-value (if history (list records history) records) stream)
-      (write-line "COMPLETE" stream))))
+      (write-line "COMPLETE" stream))
+    (when (probe-file path)
+      (error 'file-error :pathname path))
+    (rename-file pending path)))
 
 (defun find-record (id revision records)
   (find-if (lambda (record)
@@ -190,7 +239,7 @@
 (defun register-skill (catalog-directory skill)
   "Persist SKILL once per ID and revision in CATALOG-DIRECTORY."
   (multiple-value-bind (records generation history) (read-catalog catalog-directory)
-    (let* ((entry (skill-record skill))
+    (let* ((entry (skill-record (validate-skill skill)))
            (saved (find-record (skill-id skill) (skill-revision skill) records)))
       (cond ((null saved)
              (save-catalog catalog-directory generation (cons entry records) history))
@@ -220,8 +269,13 @@
     (declare (ignore value))
     (and (eq entry-kind kind) (equal entry-id id) (equal entry-revision revision))))
 
+(defun ordered-event-fields (event)
+  (sort (loop for (key value) on event by #'cddr collect (list key value))
+        #'string< :key (lambda (field) (symbol-name (first field)))))
+
 (defun store-history (directory kind id revision event-key event)
   "Append EVENT for a registered revision, deduplicating by EVENT-KEY."
+  (validate-fields event *catalog-keywords*)
   (multiple-value-bind (records generation history) (read-catalog directory)
     (unless (find-record id revision records)
       (error "Unknown skill ~S revision ~S." id revision))
@@ -234,7 +288,8 @@
       (cond ((null existing)
              (save-catalog directory generation records
                            (append history (list (list kind id revision event)))))
-            ((not (equal (fourth existing) event))
+            ((not (equal (ordered-event-fields (fourth existing))
+                         (ordered-event-fields event)))
              (error 'catalog-history-conflict :event-id event-id)))))
   event)
 

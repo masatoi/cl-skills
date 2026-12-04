@@ -41,18 +41,31 @@
               (when (every #'identity reasons) (first reasons))))
         :missing-result)))
 
+(defun identifiable-call-p (call)
+  (and (stringp (getf call :tool))
+       (plusp (length (getf call :tool)))
+       (stringp (getf call :tool-version))
+       (plusp (length (getf call :tool-version)))
+       (consp (getf call :selection))))
+
 (defun report-reasons (checks report)
-  (let* ((calls (getf report :calls))
-         (results (loop for call in calls append (copy-list (getf call :results)))))
-    (append
-     (loop for call in calls
-           when (member (getf call :execution-status) '(:interrupted :not-run :incomplete))
-             collect (list :reason :run-interrupted
-                           :selection (getf call :selection)))
-     (loop for check in checks
-           for reason = (check-reason check results)
-           when reason collect (list :reason reason :kind (getf check :kind)
-                                    :name (getf check :name))))))
+  (let ((results nil)
+        (reasons nil))
+    (dolist (call (getf report :calls))
+      (cond ((not (identifiable-call-p call))
+             (push (list :reason :call-metadata-missing
+                         :selection (getf call :selection)) reasons))
+            ((not (eq (getf call :execution-status) :completed))
+             (push (list :reason :run-interrupted
+                         :selection (getf call :selection)) reasons))
+            (t (dolist (result (getf call :results)) (push result results)))))
+    (dolist (check checks)
+      (let ((reason (check-reason check results)))
+        (when reason
+          (push (list :reason reason :kind (getf check :kind)
+                      :name (getf check :name))
+                reasons))))
+    (nreverse reasons)))
 
 (defun record-verification (catalog-directory id revision report)
   "Save the outcomes of one verification run for a registered skill revision."

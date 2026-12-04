@@ -32,9 +32,13 @@
                   (0 '(("b" "a") ("c" "b") ("c" "a")))
                   (1 '(("b" "a") ("c" "b") ("a" "c")))
                   (2 '(("c" "b"))))
+                (when (and (/= shape 2) extra-edges)
+                  '(("d" "b")))
                 (loop for n in extra-edges
-                      collect (list (string (code-char (+ (char-code #\d) (mod n 3))))
-                                    (string (code-char (+ (char-code #\d) (floor n 3)))))))
+                      for dependent = (nth (mod n 3) '("d" "e" "f"))
+                      for prerequisite = (nth (floor n 3) '("d" "e" "f"))
+                      when (or (/= shape 0) (string< prerequisite dependent))
+                        collect (list dependent prerequisite)))
         "a"))
 
 (defgenerator affected-nodes-arguments ()

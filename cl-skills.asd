@@ -13,7 +13,7 @@
 
 (asdf:defsystem "cl-skills/tests"
   :description "Rove tests for cl-skills"
-  :depends-on ("cl-skills" "rove" "alexandria" "cl-skills/src/examples/affected-nodes")
+  :depends-on ("cl-skills" "rove" "alexandria" "cl-skills/src/examples/affected-nodes" "cl-skills/src/examples/affected-jobs")
   :components ((:module "tests"
                 :serial t
                 :components ((:file "main")

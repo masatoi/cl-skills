@@ -26,7 +26,8 @@
   (list :run-id id :implementation-revision "alexandria-1" :environment-id "E1" :calls calls))
 
 (defun check-call (result)
-  (list :tool "cl-spec" :tool-version "fixture" :results (list result)))
+  (list :tool "cl-spec" :tool-version "fixture" :execution-status :completed
+        :selection (list (getf result :name)) :results (list result)))
 
 (defun record-report (directory report)
   (uiop:symbol-call :cl-skills :record-verification directory "hash-keys" "1" report))
@@ -109,3 +110,15 @@
       (ok (equal (cl-skills:skill-examples original)
                  (cl-skills:skill-examples
                   (cl-skills:find-skill directory "hash-keys" "1")))))))
+
+(deftest verification-requires-identified-completed-calls
+  (with-catalog (directory)
+    (cl-skills:register-skill directory (sample-skill :checks '((:kind :example :name "one"))))
+    (let ((result '(:kind :example :name "one" :outcome :passed)))
+      (record-report directory (report "missing-metadata" (list :results (list result))))
+      (ok (eql :incomplete (status directory)))
+      (record-report directory (report "failed-execution"
+                                       (list :tool "rove" :tool-version "test"
+                                             :selection '("one") :execution-status :failed
+                                             :results (list result))))
+      (ok (eql :incomplete (status directory))))))

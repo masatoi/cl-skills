@@ -57,3 +57,40 @@
         (ok (equal (namestring (truename expected)) (second failure)))
         (ok (equal (namestring (truename unexpected)) (third failure))))
       (ok (not (probe-file marker))))))
+
+(deftest demo-loader-requires-locked-dependencies
+  (with-catalog (directory)
+    (write-shadowed-system directory)
+    (with-open-file (stream (merge-pathnames "cl-skills-lock-consumer.asd" directory)
+                            :direction :output)
+      (write-line "(asdf:defsystem \"cl-skills-lock-consumer\"
+  :depends-on (\"cl-skills-shadow-test\"))" stream))
+    (ok (equal
+         '(:rejected "cl-skills-shadow-test")
+         (cl-skills/tests/support/demo-loader:run-demo-script
+          directory
+          (list
+           `(asdf:initialize-source-registry
+             '(:source-registry (:directory ,directory) :inherit-configuration))
+           `(write
+             (handler-case
+                 (cl-skills/tests/support/demo-loader:load-demo-skill
+                  (cl-skills:make-skill :system "cl-skills-lock-consumer"
+                                        :package "CL-SKILLS-SHADOW-TEST" :symbol "INVOKE"
+                                        :implementation-revision "fixture")
+                  (cl-skills/tests/support/demo-loader:make-demo-lock
+                   '(("cl-skills-lock-consumer" "fixture"))))
+               (cl-skills/tests/support/demo-loader::unexpected-demo-source (error)
+                 (list :rejected
+                       (cl-skills/tests/support/demo-loader::expected-source error)))))))))))
+
+(deftest demo-environment-id-survives-lock-readback
+  (let* ((identifier (uiop:symbol-call :cl-skills/tests/support/demo-loader :make-demo-lock
+                                       '(("alexandria" "fixture"))))
+         (read-back (with-standard-io-syntax
+                      (let ((*read-eval* nil))
+                        (read-from-string (write-to-string identifier :readably nil)))))
+         (skill (sample-skill :implementation-revision "fixture")))
+    (ok (equal identifier read-back))
+    (ok (equal (nth-value 2 (cl-skills/tests/support/demo-loader:load-demo-skill skill identifier))
+               (nth-value 2 (cl-skills/tests/support/demo-loader:load-demo-skill skill read-back))))))

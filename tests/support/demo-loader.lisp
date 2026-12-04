@@ -48,10 +48,30 @@
   (let ((description (with-standard-io-syntax
                        (write-to-string
                         (list (lisp-implementation-type) (lisp-implementation-version)
-                              (asdf:asdf-version) (sort (copy-list lock) #'string< :key #'first))))))
+                              (asdf:asdf-version) (sort (copy-list lock) #'string< :key #'first))
+                        :readably nil))))
     (format nil "fnv1a64:~16,'0X"
             (reduce #'fingerprint-step description :key #'char-code
                                                    :initial-value #xcbf29ce484222325))))
+
+(defun require-lock-coverage (name lock)
+  (let ((work (list name))
+        (visited (make-hash-table :test #'equal)))
+    (loop while work
+          for dependency = (pop work)
+          unless (gethash dependency visited)
+            do (setf (gethash dependency visited) t)
+               (unless (assoc dependency lock :test #'string=)
+                 (error 'unexpected-demo-source :expected dependency :actual :unlocked))
+               (let* ((definition (asdf:find-system dependency))
+                      (primary (asdf:find-system (asdf:primary-system-name dependency))))
+                 (dolist (next (append (asdf:system-depends-on definition)
+                                       (asdf:system-defsystem-depends-on definition)
+                                       (asdf:system-defsystem-depends-on primary)))
+                   (unless (stringp next)
+                     (error 'unexpected-demo-source :expected next
+                                                    :actual :unsupported-dependency))
+                   (push next work))))))
 
 (defun load-demo-skill (skill lock)
   "Load the fixed demo sources and return the entry point, revision and environment ID."
@@ -60,13 +80,15 @@
     (unless (and entry (equal revision (cl-skills:skill-implementation-revision skill)))
       (error 'unexpected-demo-source :expected (cl-skills:skill-implementation-revision skill)
                                      :actual revision))
+    (require-lock-coverage (cl-skills:skill-system skill) lock)
     (dolist (expected lock)
       (let ((actual (apply #'demo-lock-entry (subseq expected 0 2))))
         (unless (equal expected actual)
           (error 'unexpected-demo-source
                  :expected (if (equal (third expected) (third actual)) expected (third expected))
                  :actual (if (equal (third expected) (third actual)) actual (third actual))))))
-    (asdf:load-system (cl-skills:skill-system skill))
+    (unless (asdf:component-loaded-p (cl-skills:skill-system skill))
+      (asdf:load-system (cl-skills:skill-system skill)))
     (values (cl-skills:resolve-skill-function skill) revision (lock-environment-id lock))))
 
 (defun run-demo-script (directory forms)
