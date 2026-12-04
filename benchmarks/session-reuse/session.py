@@ -15,8 +15,8 @@ def emit(record):
     print(json.dumps(record, ensure_ascii=False), flush=True)
 
 
-def probe(url, condition):
-    """Inspect the real MCP endpoint and exercise source persistence."""
+def connect(url):
+    """Open a session on the same endpoint that serves the benchmark task."""
     session = {}
 
     def request(method, params, identifier):
@@ -41,6 +41,21 @@ def probe(url, condition):
                             "clientInfo": {"name": "session-reuse-test", "version": "1"}}, 1)
     request("notifications/initialized", {}, None)
     request("tools/call", {"name": "fs-set-project-root", "arguments": {"path": "/work"}}, 2)
+    return request
+
+
+def evaluate(url, request):
+    call = connect(url)
+    reply = call("tools/call", {"name": "repl-eval", "arguments": {"code": request["code"]}}, 3)
+    result = reply["content"][0]["text"]
+    passed = not reply.get("isError") and result.partition("\n")[0] == request["expected"]
+    emit({"type": "worker.evaluate", "passed": passed, "result": result})
+    return passed
+
+
+def probe(url, condition):
+    """Inspect the real MCP endpoint and exercise source persistence."""
+    request = connect(url)
     code = '(ql:quickload "alexandria") (list (sb-posix:getpid) '
     if condition == "catalog":
         code += '(asdf:system-source-file (asdf:find-system "cl-skills")) '
@@ -84,7 +99,7 @@ def run_codex(url, request):
 def main():
     condition = os.environ["BENCH_CONDITION"]
     mode = sys.argv[1]
-    request = json.load(sys.stdin) if mode == "run" else None
+    request = json.load(sys.stdin) if mode in ("run", "evaluate") else None
     started = time.monotonic()
     with subprocess.Popen(
         ["sbcl", "--noinform", "--script", "/bench/worker.lisp"],
@@ -113,6 +128,10 @@ def main():
             if mode == "probe":
                 probe(url, condition)
                 return 0
+            if mode == "evaluate":
+                return 0 if evaluate(url, request) else 65
+            if request.get("preflight") and not evaluate(url, request["preflight"]):
+                return 65
             return run_codex(url, request)
         finally:
             worker.terminate()

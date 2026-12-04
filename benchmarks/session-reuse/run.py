@@ -114,6 +114,7 @@ def read_events(path):
 def collect(log, task, pair, work, code):
     events = read_events(log)
     startup = next((e for e in events if e["type"] == "worker.startup"), None)
+    preflight = next((e for e in events if e["type"] == "worker.evaluate"), None)
     turn = next((e for e in reversed(events) if e["type"] == "turn.completed"), None)
     usage = turn.get("usage") if turn else None
     thread = next((e["thread_id"] for e in events if e["type"] == "thread.started"), None)
@@ -131,6 +132,8 @@ def collect(log, task, pair, work, code):
         status = "interrupted"
     elif startup is None or startup["status"] != "passed":
         status = "startup_failed"
+    elif preflight is not None and not preflight["passed"]:
+        status = "fixture_failed"
     elif code == 124:
         status = "timed_out"
     elif code or not turn or not answer:
@@ -148,23 +151,29 @@ def collect(log, task, pair, work, code):
             solved = solved and bool(answer.get("rejected", "").strip())
     before_or_after = {i["id"] for i in [*started, *calls] if i["type"] == "mcp_tool_call"
                        and i["server"] == "cl-mcp" and i["tool"] == "repl-eval"}
-    reply_ids = {i["id"] for i in calls if i["tool"] == "repl-eval"}
-    return {
+    reply_ids = {i["id"] for i in calls if i["tool"] == "repl-eval" and i.get("result") is not None}
+    row = {
         "startup": startup, "status": status, "exit": code, "thread_id": thread,
         "usage": usage, "tokens": cumulative(usage), "details": answer, "solved": solved,
         "procedure_saved": saved, "repl_round_trips": len(reply_ids),
         "repl_without_reply": len(before_or_after - reply_ids), "cl_mcp_calls": calls,
     }
+    if preflight is not None:
+        row["verification_preflight"] = preflight
+    return row
 
 
-def run_task(output, work, condition, pair, task, prompt, auth, image):
+def run_task(output, work, condition, pair, task, prompt, auth, image, *,
+             extra=(), preflight=None, fixture_sha256=None):
     prefix = output / "logs" / f"{pair}-{condition}-{task}"
     log = prefix.with_suffix(".jsonl")
     name = f"cl-skills-reuse-{uuid.uuid4().hex}"
-    request = json.dumps({"prompt": prompt, "schema": SCHEMA}, ensure_ascii=False)
+    request = json.dumps({"prompt": prompt, "schema": SCHEMA, "preflight": preflight},
+                         ensure_ascii=False)
     start = time.monotonic()
     with log.open("w") as stdout, prefix.with_suffix(".stderr").open("w") as stderr:
-        command = docker_command(work, condition, auth=auth, name=name,
+        worker_condition = "source" if condition == "source" else "catalog"
+        command = docker_command(work, worker_condition, auth=auth, name=name, extra=extra,
                                  launcher=output / "launcher", image=image) + ["run"]
         try:
             code = subprocess.run(command, input=request, text=True, stdout=stdout,
@@ -177,6 +186,8 @@ def run_task(output, work, condition, pair, task, prompt, auth, image):
     row.update(pair=pair, condition=condition, task=task, attempt=1, seconds=elapsed,
                prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(), log=log.name,
                container=name)
+    if fixture_sha256 is not None:
+        row["fixture_sha256"] = fixture_sha256
     prefix.with_suffix(".row.json").write_text(json.dumps(row, ensure_ascii=False) + "\n")
     print(pair, condition, task, row["status"], row["tokens"], elapsed, flush=True)
 
@@ -192,16 +203,14 @@ def study(output, pair, condition, core, auth, image):
         run_task(output, work, condition, pair, task, prompts[task], auth, image)
 
 
-def run(args):
-    output = args.output.resolve()
+def prepare_run(output, core, jobs, planned_sessions):
     output.mkdir()
     (output / "logs").mkdir()
     launcher = output / "launcher"
     launcher.mkdir()
     for filename in ("worker.lisp", "session.py"):
         shutil.copyfile(HERE / filename, launcher / filename)
-    auth = args.auth.resolve(strict=True)
-    core = git("rev-parse", args.core)
+    core = git("rev-parse", core)
     runtime = json.loads((runtime_path() / "versions.json").read_text())
     manifest = {
         "cl_skills_commit": core, "runner_commit": git("rev-parse", "HEAD"),
@@ -212,11 +221,19 @@ def run(args):
         "image_id": subprocess.check_output(
             ["docker", "image", "inspect", IMAGE, "--format", "{{.Id}}"], text=True
         ).strip(),
-        "planned_sessions": 33, "parallel_arms": args.jobs,
+        "planned_sessions": planned_sessions, "parallel_arms": jobs,
     }
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
+def run(args):
+    output = args.output.resolve()
+    auth = args.auth.resolve(strict=True)
+    manifest = prepare_run(output, args.core, args.jobs, 33)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [pool.submit(study, output, pair, arm, core, auth, manifest["image_id"])
+        futures = [pool.submit(study, output, pair, arm, manifest["cl_skills_commit"],
+                               auth, manifest["image_id"])
                    for pair in range(1, 4) for arm in ARMS]
         for future in concurrent.futures.as_completed(futures):
             future.result()
@@ -226,7 +243,7 @@ def run(args):
 def export(output, review_path=None):
     rows = [json.loads(p.read_text()) for p in (output / "logs").glob("*.row.json")]
     reviews = json.loads(review_path.read_text()) if review_path else {}
-    rows.sort(key=lambda r: (r["pair"], ARMS.index(r["condition"]),
+    rows.sort(key=lambda r: (r["pair"], r["condition"],
                              ("seed", *TASKS).index(r["task"]), r["attempt"]))
     unknown = reviews.keys() - {r["log"] for r in rows}
     if unknown:
@@ -237,12 +254,28 @@ def export(output, review_path=None):
             row["usage_missing"] = row["tokens"] is None or (
                 not isinstance(row["usage"].get("cached_input_tokens"), int)
             )
+            row["uncached_input_plus_output"] = (
+                None if row["usage_missing"] else row["tokens"] - row["usage"]["cached_input_tokens"]
+            )
             review = reviews.get(row["log"])
             if review:
                 calls = {call["id"] for call in row["cl_mcp_calls"]}
-                if review["thread_id"] != row["thread_id"] or not set(review["tool_items"]) <= calls:
+                evidence = set(review["tool_items"])
+                references = {i["call_item"] for i in review.get("registered_invocations", [])
+                              if "call_item" in i}
+                references.update(review[k] for k in ("first_candidate_item", "verification_item")
+                                  if review.get(k) is not None)
+                if (review["thread_id"] != row["thread_id"] or not evidence <= calls
+                        or not references <= evidence):
                     raise ValueError(f"Review does not match transcript for {row['log']}")
                 row["review"] = review
+            if row["condition"] in ("baseline", "improved"):
+                returned = review.get("first_candidate_item") if review else None
+                repl_ids = [c["id"] for c in row["cl_mcp_calls"]
+                            if c["tool"] == "repl-eval" and c.get("result") is not None]
+                row["first_candidate_repl_round_trip"] = (
+                    repl_ids.index(returned) + 1 if returned is not None else None
+                )
             if row["task"] in ("author", "opposite") and row["automated_grade"] is True:
                 row["solved"] = review["task_evidence_passed"] if review else None
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")

@@ -14,6 +14,54 @@ PAIRS = [
     ("larch", "fir", 3, 8, ["base","lexer","parser","fmt"], ["raw","clean","publish"]),
     ("amber", "jade", 4, 6, ["common","api","web","worker"], ["ingest","sort","serve"]),
 ]
+STUDY_ENVIRONMENT = "study"
+
+SEARCH_FALLBACK = """最初の検索が空なら、同じ語を一つずつ繰り返す前に、語形や同義語を変えてください。
+たとえば dependency が一致しなければ dependencies や impact を試せます。
+小さなカタログで候補が見つからない場合は list-skills を使い、判断に必要な情報を1回で取得できます。
+(let ((catalog #p"/work/catalog/"))
+  (loop for skill in (or (cl-skills:search-skills catalog '("dependencies" "impact"))
+                        (cl-skills:list-skills catalog))
+        repeat 5
+        collect (list (cl-skills:skill-id skill) (cl-skills:skill-revision skill)
+                      (cl-skills:skill-purpose skill) (cl-skills:skill-inputs skill)
+                      (cl-skills:skill-preconditions skill)
+                      (first (cl-skills:skill-examples skill)))))
+"""
+
+
+def verification_example():
+    return f'''(cl-skills:record-verification
+ directory id revision
+ (list :run-id "study-examples-1"
+       :implementation-revision (cl-skills:skill-implementation-revision
+                                 (cl-skills:find-skill directory id revision))
+       :environment-id "{STUDY_ENVIRONMENT}"
+       :calls (list (list :tool "sbcl-repl" :tool-version (lisp-implementation-version)
+                          :selection '("ordinary" "cycle") :execution-status :completed
+                          :results '((:kind :example :name "ordinary" :outcome :passed)
+                                     (:kind :example :name "cycle" :outcome :passed))))))
+(assert (eq :verified (cl-skills:verification-status directory id revision "{STUDY_ENVIRONMENT}")))'''
+
+
+def verification_lookup_example():
+    return """(cl-skills:verification-status catalog
+                               (cl-skills:skill-id skill)
+                               (cl-skills:skill-revision skill)
+                               environment-id)"""
+
+
+def search_prompt(pair, task, arm):
+    shared = f"""catalog はカタログの保存先、skill は検索して採用を検討する登録エントリ、
+environment-id は今回の環境 "{STUDY_ENVIRONMENT}" です。
+第3引数には登録エントリのスキル版を渡してください。
+{verification_lookup_example()}
+状態を REPL の応答に含め、同じスキル版と環境で :verified なら保存済みの例を判断の根拠にできます。
+今回の入力が前提を満たすかと実行結果は確認してください。
+"""
+    original = task_prompts(pair, "catalog")[task]
+    return original + "\n" + shared + (SEARCH_FALLBACK if arm == "improved" else "")
+
 
 def task_prompts(pair, condition):
     a, b, v1, v2, nodes, jobs = PAIRS[pair - 1]
@@ -35,10 +83,11 @@ skill-id、skill-system、skill-symbol。登録の make-skill には :id :revisi
 :implementation-revision :system :package :symbol :checks が渡せます。
 例は ((:name "sample" :input "表示" :output "表示"))。例チェック定義は ((:kind :example :name "sample"))。
 """
-    register = """作った関数に目的、適用条件、実行入口、代表例を付けて登録してください。
-example の成功は cl-skills:record-verification (directory id revision report) で保存できます。
-report は (:run-id "run" :implementation-revision "登録の版" :environment-id "study"
-:calls ((:tool "repl" :results ((:kind :example :name "sample" :outcome :passed))))) の形式です。
+    register = f"""作った関数に目的、適用条件、実行入口、代表例を付けて登録してください。
+ordinary と cycle の実行結果を確認した後、実際に使ったツールと版、選択した例、実行状態を記録し、
+同じ実装版・環境で :verified になることを確認してください。
+次の例では directory、id、revision は登録済みのカタログ、スキル ID、スキルの版です。
+{verification_example()}
 """ if active else ""
     common = handling + (catalog_code if active else "")
     return {
