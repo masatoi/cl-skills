@@ -133,28 +133,30 @@ def run(args):
 
 def summarize(path):
     rows = read_events(path)
-    print("| Arm | Candidate observed | First candidate median REPL trips | Passed | "
+    print("| Arm | Candidate observed (reuse/adapt) | First candidate median REPL trips | Passed | "
           "Confirmed reuse/adaptation | Correct rejections | REPL trips | Cumulative tokens | "
           "Cached input | Uncached input + output |")
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    missing_usage = {}
     for arm in ARMS:
         group = [r for r in rows if r["condition"] == arm]
-        ordinal = [r["first_candidate_repl_round_trip"] for r in group
+        usage_tasks = [r for r in group if r["task"] in ("reuse", "adapt")]
+        ordinal = [r["first_candidate_repl_round_trip"] for r in usage_tasks
                    if r.get("first_candidate_repl_round_trip") is not None]
-        reviews = [r.get("review", {}) for r in group]
         passed = sum(r["solved"] is True for r in group)
-        calls = sum(bool(r.get("registered_invocations")) for r in reviews)
-        rejections = sum(r.get("task_evidence_passed") is True for r in reviews)
+        calls = sum(bool(r.get("review", {}).get("registered_invocations")) for r in usage_tasks)
+        rejections = sum(r["task"] == "opposite" and r["solved"] is True for r in group)
         trips = sum(r["repl_round_trips"] for r in group)
         tokens = sum(r["tokens"] or 0 for r in group)
         cached = sum((r["usage"] or {}).get("cached_input_tokens") or 0 for r in group)
         uncached = sum(r.get("uncached_input_plus_output") or 0 for r in group)
         median = statistics.median(ordinal) if ordinal else "missing"
-        print(f"| {arm} | {len(ordinal)}/9 | {median} | {passed}/9 | {calls}/6 | {rejections}/3 | "
+        print(f"| {arm} | {len(ordinal)}/6 | {median} | {passed}/9 | {calls}/6 | {rejections}/3 | "
               f"{trips} | {tokens:,} | {cached:,} | {uncached:,} |")
-        missing = 9 - sum(not r["usage_missing"] for r in group)
+        missing_usage[arm] = 9 - sum(not r["usage_missing"] for r in group)
+    for arm, missing in missing_usage.items():
         if missing:
-            print(f"Usage missing in {missing}/9 {arm} sessions. Totals are partial.")
+            print(f"\nUsage missing in {missing}/9 {arm} sessions. Totals are partial.")
     print("\n| Pair | Task | First candidate (baseline / improved) | Total REPL trips "
           "(baseline / improved) | Cumulative tokens (baseline / improved) |")
     print("| --- | --- | --- | --- | --- |")

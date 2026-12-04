@@ -33,7 +33,9 @@ SEARCH_FALLBACK = """最初の検索が空なら、同じ語を一つずつ繰�
 def verification_example():
     return f'''(cl-skills:record-verification
  directory id revision
- (list :run-id "study-examples-1" :implementation-revision revision
+ (list :run-id "study-examples-1"
+       :implementation-revision (cl-skills:skill-implementation-revision
+                                 (cl-skills:find-skill directory id revision))
        :environment-id "{STUDY_ENVIRONMENT}"
        :calls (list (list :tool "sbcl-repl" :tool-version (lisp-implementation-version)
                           :selection '("ordinary" "cycle") :execution-status :completed
@@ -74,7 +76,7 @@ skill-id、skill-system、skill-symbol。登録の make-skill には :id :revisi
     register = f"""作った関数に目的、適用条件、実行入口、代表例を付けて登録してください。
 ordinary と cycle の実行結果を確認した後、実際に使ったツールと版、選択した例、実行状態を記録し、
 同じ実装版・環境で :verified になることを確認してください。
-次の例では directory、id、revision は登録済みの値です。
+次の例では directory、id、revision は登録済みのカタログ、スキル ID、スキルの版です。
 {verification_example()}
 """ if active else ""
     common = handling + (catalog_code if active else "")

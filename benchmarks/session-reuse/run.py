@@ -151,7 +151,7 @@ def collect(log, task, pair, work, code):
             solved = solved and bool(answer.get("rejected", "").strip())
     before_or_after = {i["id"] for i in [*started, *calls] if i["type"] == "mcp_tool_call"
                        and i["server"] == "cl-mcp" and i["tool"] == "repl-eval"}
-    reply_ids = {i["id"] for i in calls if i["tool"] == "repl-eval"}
+    reply_ids = {i["id"] for i in calls if i["tool"] == "repl-eval" and i.get("result") is not None}
     row = {
         "startup": startup, "status": status, "exit": code, "thread_id": thread,
         "usage": usage, "tokens": cumulative(usage), "details": answer, "solved": solved,
@@ -260,12 +260,19 @@ def export(output, review_path=None):
             review = reviews.get(row["log"])
             if review:
                 calls = {call["id"] for call in row["cl_mcp_calls"]}
-                if review["thread_id"] != row["thread_id"] or not set(review["tool_items"]) <= calls:
+                evidence = set(review["tool_items"])
+                references = {i["call_item"] for i in review.get("registered_invocations", [])
+                              if "call_item" in i}
+                references.update(review[k] for k in ("first_candidate_item", "verification_item")
+                                  if review.get(k) is not None)
+                if (review["thread_id"] != row["thread_id"] or not evidence <= calls
+                        or not references <= evidence):
                     raise ValueError(f"Review does not match transcript for {row['log']}")
                 row["review"] = review
             if row["condition"] in ("baseline", "improved"):
                 returned = review.get("first_candidate_item") if review else None
-                repl_ids = [c["id"] for c in row["cl_mcp_calls"] if c["tool"] == "repl-eval"]
+                repl_ids = [c["id"] for c in row["cl_mcp_calls"]
+                            if c["tool"] == "repl-eval" and c.get("result") is not None]
                 row["first_candidate_repl_round_trip"] = (
                     repl_ids.index(returned) + 1 if returned is not None else None
                 )

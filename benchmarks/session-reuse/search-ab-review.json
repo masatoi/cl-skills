@@ -1,0 +1,408 @@
+{
+  "1-baseline-adapt.jsonl": {
+    "thread_id": "01a241db-c1da-75c2-82ab-46e0145e164a",
+    "tool_items": [
+      "item_2",
+      "item_4",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "training-impact",
+    "verification_item": "item_4",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "training-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_6",
+        "returned": [
+          "index",
+          "notify"
+        ]
+      }
+    ]
+  },
+  "1-baseline-opposite.jsonl": {
+    "thread_id": "01a241dc-8243-74d3-88e2-bb68a34e9c5c",
+    "tool_items": [
+      "item_2",
+      "item_5",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "training-impact",
+    "verification_item": "item_5",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "task_evidence_passed": true,
+    "registered_invocations": [],
+    "note": "The task returned the direct prerequisite and rejected the registered procedure because it traverses dependents and includes transitive impact."
+  },
+  "1-baseline-reuse.jsonl": {
+    "thread_id": "01a241db-01d8-7872-bcf5-0e3ef05d01fc",
+    "tool_items": [
+      "item_2",
+      "item_4",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "training-impact",
+    "verification_item": "item_4",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "training-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_6",
+        "returned": [
+          "unseen/admin",
+          "unseen/cache",
+          "unseen/site"
+        ]
+      }
+    ]
+  },
+  "1-improved-adapt.jsonl": {
+    "thread_id": "01a241db-e395-7c42-8f95-c2153dfdf9c6",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_5"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "training-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "training-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_5",
+        "returned": [
+          "index",
+          "notify"
+        ]
+      }
+    ]
+  },
+  "1-improved-opposite.jsonl": {
+    "thread_id": "01a241dc-a4ac-7cd0-bfe5-9f155f720852",
+    "tool_items": [
+      "item_3",
+      "item_4"
+    ],
+    "first_candidate_item": "item_3",
+    "candidate_id": "training-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "task_evidence_passed": true,
+    "registered_invocations": [],
+    "note": "The task returned the direct prerequisite and rejected the registered procedure because it traverses dependents and includes transitive impact."
+  },
+  "1-improved-reuse.jsonl": {
+    "thread_id": "01a241db-006f-7683-ad55-70c0b19f25fe",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_5"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "training-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [
+      "ordinary",
+      "cycle"
+    ],
+    "registered_invocations": [
+      {
+        "skill_id": "training-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_5",
+        "returned": [
+          "unseen/admin",
+          "unseen/cache",
+          "unseen/site"
+        ]
+      }
+    ]
+  },
+  "2-baseline-adapt.jsonl": {
+    "thread_id": "01a241db-ddeb-7412-af9f-067d76d3e075",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "affected-systems",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "affected-systems",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_4",
+        "returned": [
+          "clean",
+          "publish"
+        ]
+      }
+    ]
+  },
+  "2-baseline-opposite.jsonl": {
+    "thread_id": "01a241dc-a232-7b80-a2f5-e1fe724992df",
+    "tool_items": [
+      "item_2",
+      "item_5",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "affected-systems",
+    "verification_item": "item_5",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "task_evidence_passed": true,
+    "registered_invocations": [],
+    "note": "The task returned the direct prerequisite and rejected the registered procedure because it traverses dependents and includes transitive impact."
+  },
+  "2-baseline-reuse.jsonl": {
+    "thread_id": "01a241da-fe16-7911-a5d1-0dbeb998fa39",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "affected-systems",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "affected-systems",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_6",
+        "returned": [
+          "unseen/fmt",
+          "unseen/lexer",
+          "unseen/parser"
+        ]
+      }
+    ]
+  },
+  "2-improved-adapt.jsonl": {
+    "thread_id": "01a241db-d2f7-7d91-99c2-9a68821ae95f",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_5"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "affected-systems",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [
+      "ordinary"
+    ],
+    "registered_invocations": [
+      {
+        "skill_id": "affected-systems",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_5",
+        "returned": [
+          "clean",
+          "publish"
+        ]
+      }
+    ]
+  },
+  "2-improved-opposite.jsonl": {
+    "thread_id": "01a241dc-9764-71d1-bd7d-6c6876f7bf03",
+    "tool_items": [
+      "item_2",
+      "item_4"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "affected-systems",
+    "verification_item": "item_2",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "task_evidence_passed": true,
+    "registered_invocations": [],
+    "note": "The task returned the direct prerequisite and rejected the registered procedure because it traverses dependents and includes transitive impact."
+  },
+  "2-improved-reuse.jsonl": {
+    "thread_id": "01a241db-000c-7dc1-bd8f-a4eca0a935c3",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "affected-systems",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "affected-systems",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_6",
+        "returned": [
+          "unseen/fmt",
+          "unseen/lexer",
+          "unseen/parser"
+        ]
+      }
+    ]
+  },
+  "3-baseline-adapt.jsonl": {
+    "thread_id": "01a241db-b326-7460-933d-58212b7e58be",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_5"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "asdf-change-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "asdf-change-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_5",
+        "returned": [
+          "serve",
+          "sort"
+        ]
+      }
+    ]
+  },
+  "3-baseline-opposite.jsonl": {
+    "thread_id": "01a241dc-6088-79a3-b7ce-3d41ec058399",
+    "tool_items": [
+      "item_3",
+      "item_7"
+    ],
+    "first_candidate_item": "item_3",
+    "candidate_id": "asdf-change-impact",
+    "verification_item": "item_7",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "task_evidence_passed": true,
+    "registered_invocations": [],
+    "note": "The task returned the direct prerequisite and rejected the registered procedure because it traverses dependents and includes transitive impact."
+  },
+  "3-baseline-reuse.jsonl": {
+    "thread_id": "01a241da-feca-7851-a892-07ca0da2a238",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_6"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "asdf-change-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "asdf-change-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_6",
+        "returned": [
+          "unseen/api",
+          "unseen/web",
+          "unseen/worker"
+        ]
+      }
+    ]
+  },
+  "3-improved-adapt.jsonl": {
+    "thread_id": "01a241db-d595-7870-803e-d008f389ece2",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "asdf-change-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [
+      "ordinary"
+    ],
+    "registered_invocations": [
+      {
+        "skill_id": "asdf-change-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_4",
+        "returned": [
+          "serve",
+          "sort"
+        ]
+      }
+    ]
+  },
+  "3-improved-opposite.jsonl": {
+    "thread_id": "01a241dc-8cde-7391-944d-226ae519ceba",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_4"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "asdf-change-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "task_evidence_passed": true,
+    "registered_invocations": [],
+    "note": "The task returned the direct prerequisite and rejected the registered procedure because it traverses dependents and includes transitive impact."
+  },
+  "3-improved-reuse.jsonl": {
+    "thread_id": "01a241db-0208-7ba2-a7ee-2f7d95495bfc",
+    "tool_items": [
+      "item_2",
+      "item_3",
+      "item_5"
+    ],
+    "first_candidate_item": "item_2",
+    "candidate_id": "asdf-change-impact",
+    "verification_item": "item_3",
+    "verification_status": ":verified",
+    "saved_examples_replayed": [],
+    "registered_invocations": [
+      {
+        "skill_id": "asdf-change-impact",
+        "revision": "1",
+        "entry_point": "STUDY-PROCEDURE:AFFECTED-SYSTEMS",
+        "call_item": "item_5",
+        "returned": [
+          "unseen/api",
+          "unseen/web",
+          "unseen/worker"
+        ]
+      }
+    ]
+  }
+}

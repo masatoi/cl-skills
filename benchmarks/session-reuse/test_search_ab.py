@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from run import IMAGE, docker_command, export, read_events
+from run import IMAGE, docker_command, export, prepare_workspace, read_events
 from search_ab import FIXTURES, prepare_fixture, stage_task, verification_probe
 from task_prompts import SEARCH_FALLBACK, search_prompt, task_prompts, verification_example
 
@@ -50,6 +50,32 @@ class SearchABTests(unittest.TestCase):
             self.assertTrue(observation["passed"])
             self.assertIn(":verified", observation["result"])
 
+    def test_evidence_uses_implementation_revision_from_the_entry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary) / "work"
+            prepare_workspace(work, "catalog", "HEAD")
+            example = verification_example()
+            code = f'''(let* ((directory #p"/work/catalog/") (id "different-revisions")
+       (revision "catalog-v2")
+       (checks '((:kind :example :name "ordinary") (:kind :example :name "cycle"))))
+  (cl-skills:register-skill
+   directory (cl-skills:make-skill
+              :id id :revision revision :implementation-revision "implementation-v3"
+              :purpose "Return a copy of a list." :keywords '("copy")
+              :inputs '("list") :output "list" :boundary-behavior "Preserves NIL."
+              :side-effects "None." :origin "test" :checks checks
+              :system "asdf" :package "COMMON-LISP" :symbol "COPY-LIST"))
+  (assert (equal (copy-list '(1 2)) '(1 2)))
+  (assert (equal (copy-list '((1 2) (2 1))) '((1 2) (2 1))))
+  {example}
+  "verified")'''
+            result = subprocess.run(
+                docker_command(work, "catalog") + ["evaluate"],
+                input=json.dumps({"code": code, "expected": '"verified"'}),
+                capture_output=True, text=True, timeout=150,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_first_candidate_counts_repl_replies_and_preserves_missing(self):
         with tempfile.TemporaryDirectory() as temporary:
             work = Path(temporary)
@@ -60,9 +86,10 @@ class SearchABTests(unittest.TestCase):
                    "solved": True, "tokens": 110,
                    "usage": {"input_tokens": 100, "cached_input_tokens": 90, "output_tokens": 10},
                    "cl_mcp_calls": [{"id": "root", "tool": "fs-set-project-root"},
-                                    {"id": "empty", "tool": "repl-eval"},
+                                    {"id": "no-reply", "tool": "repl-eval", "result": None},
+                                    {"id": "empty", "tool": "repl-eval", "result": {}},
                                     {"id": "load", "tool": "load-system"},
-                                    {"id": "hit", "tool": "repl-eval"}]}
+                                    {"id": "hit", "tool": "repl-eval", "result": {}}]}
             (logs / "1-baseline-reuse.row.json").write_text(json.dumps(row))
             export(work)
             self.assertIsNone(read_events(work / "results.jsonl")[0]["first_candidate_repl_round_trip"])

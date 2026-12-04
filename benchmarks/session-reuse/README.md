@@ -4,7 +4,7 @@ The benchmark compares catalog reuse with ordinary source saving and
 reloading on three pairs of five tasks. The catalog condition adds one
 Alexandria registration session per pair. Both conditions use fresh
 Codex sessions and can use cl-mcp, cl-spec, and existing libraries.
-See [tasks and inputs](tasks.md).
+See [tasks and inputs](tasks.md) and the [search prompt A/B study](search-ab.md).
 
 ## Startup-verified rerun
 

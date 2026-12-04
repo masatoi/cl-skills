@@ -1,0 +1,129 @@
+{
+  "cl_skills_commit": "c6af62d8aa17782bdb2939b6bbef5ebbb16fbd6b",
+  "runner_commit": "0646be153eaaa96ce6a0cc91a1fbbb2c2df5b879",
+  "prompt_version": "2a88917ab52990be96ba4e529660362854ed57f374458fe0f41a10b620e9cc67",
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "low",
+  "runtime": {
+    "cl-mcp": "73a93d072e4eb52063309f7c0532c9329a5ba3ab",
+    "cl-spec": "87c90fc884501d2754c7e306cfaef93c2e624c64",
+    "quicklisp": "2024-10-12",
+    "codex": "codex-cli 0.174.0"
+  },
+  "launcher_sha256": {
+    "worker.lisp": "22d0bbf01237615edc0cb537467773cdd2b84862ceea0f47f0545cd63339366f",
+    "session.py": "7683056232e03561bcb5beb0258d504382f73ade075102b702b49593005ee544"
+  },
+  "image_id": "sha256:2d482e5fb56d42fb5cc6ba2d8967126bb58381503c2fbbd8b6861db108751c36",
+  "planned_sessions": 18,
+  "parallel_arms": 6,
+  "fixture_origin_commit": "47e78a4281971404d8e060e4755f587dff00ccac",
+  "fixture_input_sha256": "f70405d635a933871f240feaa68da2037c9e0b3a9577b3f40a65735fded02ba0",
+  "prepared_fixtures": {
+    "1": {
+      "startup": {
+        "type": "worker.startup",
+        "status": "passed",
+        "condition": "catalog",
+        "pid": 8,
+        "lisp": "2.5.10",
+        "expected_asd": "/work/core/cl-skills.asd",
+        "actual_asd": "/work/core/cl-skills.asd",
+        "api": {
+          "REGISTER-SKILL": {
+            "status": "external",
+            "fboundp": true
+          },
+          "SEARCH-SKILLS": {
+            "status": "external",
+            "fboundp": true
+          },
+          "RESOLVE-SKILL-FUNCTION": {
+            "status": "external",
+            "fboundp": true
+          }
+        },
+        "port": 41219,
+        "seconds": 17.881
+      },
+      "evaluation": {
+        "type": "worker.evaluate",
+        "passed": true,
+        "result": "\"verification fixture ready\"\n\n;; stdout\nbefore :incomplete\nafter :verified (\"ordinary\" \"cycle\")\n"
+      },
+      "before": "before :incomplete",
+      "after": "after :verified (\"ordinary\" \"cycle\")",
+      "sha256": "3950446d4ecb3c9e971d5ced34fc6ff2c3a206b477df9d2647b87242102a2a5c"
+    },
+    "2": {
+      "startup": {
+        "type": "worker.startup",
+        "status": "passed",
+        "condition": "catalog",
+        "pid": 8,
+        "lisp": "2.5.10",
+        "expected_asd": "/work/core/cl-skills.asd",
+        "actual_asd": "/work/core/cl-skills.asd",
+        "api": {
+          "REGISTER-SKILL": {
+            "status": "external",
+            "fboundp": true
+          },
+          "SEARCH-SKILLS": {
+            "status": "external",
+            "fboundp": true
+          },
+          "RESOLVE-SKILL-FUNCTION": {
+            "status": "external",
+            "fboundp": true
+          }
+        },
+        "port": 35359,
+        "seconds": 17.473
+      },
+      "evaluation": {
+        "type": "worker.evaluate",
+        "passed": true,
+        "result": "\"verification fixture ready\"\n\n;; stdout\nbefore :incomplete\nafter :verified (\"ordinary\" \"cycle\")\n"
+      },
+      "before": "before :incomplete",
+      "after": "after :verified (\"ordinary\" \"cycle\")",
+      "sha256": "c914a13727a63c85c47e35f2557cddc591016d5ef9aedb528da396fbb3536362"
+    },
+    "3": {
+      "startup": {
+        "type": "worker.startup",
+        "status": "passed",
+        "condition": "catalog",
+        "pid": 8,
+        "lisp": "2.5.10",
+        "expected_asd": "/work/core/cl-skills.asd",
+        "actual_asd": "/work/core/cl-skills.asd",
+        "api": {
+          "REGISTER-SKILL": {
+            "status": "external",
+            "fboundp": true
+          },
+          "SEARCH-SKILLS": {
+            "status": "external",
+            "fboundp": true
+          },
+          "RESOLVE-SKILL-FUNCTION": {
+            "status": "external",
+            "fboundp": true
+          }
+        },
+        "port": 39237,
+        "seconds": 17.54
+      },
+      "evaluation": {
+        "type": "worker.evaluate",
+        "passed": true,
+        "result": "\"verification fixture ready\"\n\n;; stdout\nbefore :incomplete\nafter :verified (\"ordinary\" \"cycle\")\n"
+      },
+      "before": "before :incomplete",
+      "after": "after :verified (\"ordinary\" \"cycle\")",
+      "sha256": "6ad9811bb9f315cf4a3154ddca47c13a3c8c55995deab719427d2311ee67fa8a"
+    }
+  }
+}
