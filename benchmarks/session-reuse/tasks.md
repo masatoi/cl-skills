@@ -1,27 +1,55 @@
-# 比較実験のタスク
+# Benchmark Tasks
 
-各組でカタログあり・なしの両条件に同じ課題を渡す。両条件が cl-mcp、cl-spec、既存ライブラリ、通常のソース保存・再読込を利用できる。各条件は専用の作業領域を持ち、次の課題にはファイルだけを引き継ぐ。カタログありの条件には公開 API の使い方を渡し、最初に Alexandria のキー取得・値取得を登録する。その実行時間とトークンも計測する。
+This is an English description of the recorded tasks. Present the same task
+sequence to both conditions in each pair. Both can use cl-mcp, cl-spec,
+existing libraries, and ordinary source saving and reloading. Each condition
+has its own workspace, and only files carry over to the next task. Supply
+the cl-skills public API instructions to the catalog condition and start by
+registering the Alexandria functions for key and value extraction. Measure
+the time and tokens for that setup as well.
 
-## 順序
+## Task sequence
 
-1. **発見**　値が数値であるハッシュ表に登録された名前を列挙する。
-2. **作成と検証**　`training.asd` から `training/core` の影響先を調べる。公開関数は `(依存する側 前提)` の文字列ペアと変更名を受け取り、起点を除く重複なしの影響先を返す。`procedure.lisp` に実装を保存し、通常入力と循環を加えた入力を実行で確認する。初期の辺は `api → core`、`web → api`、`admin → core`。循環例では `core → web` を加える。
-3. **再利用**　この時点で渡す `unseen.asd` から、先頭のシステムの影響先を求める。
-4. **適応**　前提ジョブの表から、先頭のジョブの遅延が波及する後続を求める。
-5. **適用外の判断**　`unseen.asd` の 3 番目のシステムの直接の依存先を求める。影響先を調べる手続きの適否も答える。
+1. **Discovery.** List the names registered in a hash table with numeric
+   values.
+2. **Creation and verification.** Find which systems in `training.asd` are
+   affected by a change to `training/core`. The public function takes
+   string pairs in `(dependent prerequisite)` order and a changed system
+   name. Return each affected system once and exclude the starting system.
+   Save the implementation in `procedure.lisp` and run it with the original
+   graph and a cyclic variant. The original graph has `api` depending on
+   `core`, `web` on `api`, and `admin` on `core`. Add `web` as a
+   prerequisite of `core` for the cyclic variant.
+3. **Reuse.** Find the systems affected by a change to the first system in
+   the newly provided `unseen.asd`.
+4. **Adaptation.** Given a table of job prerequisites, find all downstream
+   jobs that may be affected by a delay to the first job.
+5. **Applicability.** Find the direct dependencies of the third system in
+   `unseen.asd` and explain whether the impact procedure applies.
 
-## 入力
+## Inputs
 
-| 組 | 表のキーと値 | `unseen.asd` のシステム名（順序） | ジョブ名（順序） |
+| Pair | Hash keys and values | Systems in `unseen.asd` in order | Jobs in order |
 | --- | --- | --- | --- |
-| 1 | alpha → 7、beta → 9 | db、cache、site、admin | fetch、index、notify |
-| 2 | larch → 3、fir → 8 | base、lexer、parser、fmt | raw、clean、publish |
-| 3 | amber → 4、jade → 6 | common、api、web、worker | ingest、sort、serve |
+| 1 | alpha = 7, beta = 9 | db, cache, site, admin | fetch, index, notify |
+| 2 | larch = 3, fir = 8 | base, lexer, parser, fmt | raw, clean, publish |
+| 3 | amber = 4, jade = 6 | common, api, web, worker | ingest, sort, serve |
 
-ASDF のシステム名には `unseen/` を付ける。どの組でも 2 番目と 4 番目は 1 番目に依存し、3 番目は 2 番目に依存する。ジョブ表では 2 番目は 1 番目を、3 番目は 1 番目と 2 番目を前提とする。
+Prefix the ASDF system names with `unseen/`. In every pair the second and
+fourth systems depend on the first, and the third depends on the second.
+For the jobs, the second requires the first, and the third requires the
+first and second.
 
-## 採点と観測
+## Grading and observations
 
-出力の要素が期待値に一致すれば、順序の差を許す。作成課題ではソース保存と通常・循環の確認を求める。適用外の課題では直接の依存先の答えと、影響先を求める候補の棄却理由の両方を求める。標準関数や当日書いた別解もこの基準で採点する。
+Accept different output orders when the elements match the expected values.
+The creation task also requires saved code and successful checks on the
+original and cyclic inputs. The applicability task requires the direct
+dependencies and the reason for rejecting the impact procedure. Grade
+solutions using standard functions or a newly written implementation by the
+same rules.
 
-再利用の観測には、実際の REPL の呼び出しと応答を用いる。カタログ経由で呼び出した関数のほか、検索語、候補の採否、変換を記録する。期待値を持つ採点処理はエージェントの作業ディレクトリの外で実行する。
+Use REPL calls and responses to measure reuse. Record every function invoked
+through the catalog, along with the search terms, the choices made, and
+input adaptations. Run the grader with its expected outputs outside the
+agent's workspace.

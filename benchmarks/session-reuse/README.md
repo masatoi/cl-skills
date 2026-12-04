@@ -1,30 +1,57 @@
-# セッション間再利用の比較結果
+# Cross-Session Reuse Benchmark
 
-同じ GPT-6.2-Sol の low 設定で、3 組の各 5 課題をカタログの有無で比較した。カタログありは各組で既存関数を登録する準備を 1 セッション追加した。各課題を新しい Codex セッションで実行し、双方に通常のソース保存・再読込、cl-mcp、cl-spec、既存ライブラリを許可した。対象は実証時点の実装 `e584cce`。課題と各入力は `tasks.md`、観測値と実行ログの抜粋は `results.jsonl` にある。
+The comparison used GPT-6.2-Sol with low reasoning effort. It evaluated three
+pairs of conditions, each with five tasks. The catalog condition included
+one initial session to register existing functions for each pair. Each task
+ran in a fresh Codex session. Both conditions could save and reload source
+and use cl-mcp, cl-spec, and existing libraries. The implementation under
+test was `e584cce`. See [tasks and inputs](tasks.md) and the
+[observations and log excerpts](results.jsonl).
 
-## 集計
+## Results
 
-| 組 | 合格 カタログあり / なし | 累積トークン あり / なし | 所要時間（秒）あり / なし |
+| Pair | Passed (with / without catalog) | Cumulative tokens (with / without) | Elapsed seconds (with / without) |
 | --- | --- | --- | --- |
-| 1 | 5/5 · 5/5 | 2,064,587 · 752,353 | 365.9 · 165.3 |
-| 2 | 5/5 · 4/5 | 1,982,212 · 745,535 | 350.4 · 140.7 |
-| 3 | 5/5 · 5/5 | 2,161,768 · 761,644 | 364.6 · 133.0 |
-| 全体 | 15/15 · 14/15 | 6,208,567 · 2,259,532 | 1,080.9 · 439.0 |
+| 1 | 5/5 / 5/5 | 2,064,587 / 752,353 | 365.9 / 165.3 |
+| 2 | 5/5 / 4/5 | 1,982,212 / 745,535 | 350.4 / 140.7 |
+| 3 | 5/5 / 5/5 | 2,161,768 / 761,644 | 364.6 / 133.0 |
+| Total | 15/15 / 14/15 | 6,208,567 / 2,259,532 | 1,080.9 / 439.0 |
 
-入力トークンはキャッシュを含む報告済みの値を使い、出力トークンを加えた。キャッシュと推論の内訳は二重加算していない。時間は並行実行時の各セッションの経過時間の和であり、バッチ全体の壁時計時間とは異なる。中断した承認設定の試行は集計外とした。
+Token totals combine reported input and output tokens. The input count
+already includes cached input, and reasoning tokens are part of the output
+count. Elapsed times sum individual sessions, including sessions that ran
+in parallel. The totals omit interrupted runs with the earlier approval
+configuration.
 
-カタログありの 6 件の再利用・適応課題では、登録済み関数を引いて実際に呼んだことを REPL ログで確認した。カタログなしの唯一の不合格は、組 2 の未知の ASDF 入力で変更の起点を影響先に含めた例だった。
+REPL logs confirmed a registered function was called in all six reuse and
+adaptation tasks in the catalog condition. The sole failure without the
+catalog occurred on the unseen ASDF input in pair 2. It included the
+changed system itself in the list of affected systems.
 
-| 組 | 初期カタログ登録と ASDF 手続き作成のトークン（あり） | 未知の ASDF での差（あり − なし） | ジョブ適応での差（あり − なし） |
+| Pair | Catalog setup and ASDF procedure creation (tokens) | Unseen ASDF (with minus without) | Job adaptation (with minus without) |
 | --- | --- | --- | --- |
 | 1 | 757,154 | +211,513 | +336,662 |
 | 2 | 812,049 | +106,321 | +159,089 |
 | 3 | 666,953 | +345,175 | +367,282 |
 
-3 組とも、この課題列の途中で累積トークンが逆転する時点はなかった。カタログ側ではロード、候補検索、登録内容や過去の確認結果の読み戻し、関数解決のために複数の REPL 往復が発生した。比較側には、保存された手続きを探す工程を省いて短い式で直接解く実行があった。
+The catalog condition used more cumulative tokens throughout each pair's
+task sequence. Loading the catalog, searching, reading registrations and
+verification evidence, and resolving functions required multiple REPL
+calls. Some sessions without the catalog solved the task with a short
+expression that skipped searching for saved procedures.
 
-## 再実行条件
+## Reproduction
 
-各組・各条件のために独立した作業ディレクトリを作る。共通の初期ファイルは `training.asd` と、`procedure.lisp` をソースに指定する `study-procedure.asd`。第 3 課題で `unseen.asd` を作業ディレクトリへ追加する。カタログありの条件には cl-skills の本体と空の保存先を用意する。手続きの実装例や採点データの場所を課題のプロンプトに含めない。
+Use an independent working directory for each pair and condition. Both
+conditions start with `training.asd` and `study-procedure.asd`, which
+declares `procedure.lisp` as a source file. Add `unseen.asd` for task 3.
+Include the cl-skills core and an empty catalog location in the catalog
+condition. Keep example implementations and grader locations outside the
+task prompt.
 
-毎回 `codex exec --ephemeral --json` で新規セッションを作り、`turn.completed.usage` と実行時間を記録する。回答には出力、確認したチェック、検索語、採用・棄却、呼び出し先、変換を含める。cl-mcp の REPL 入出力から実際の呼び出しを照合し、タスクの合否とは別に記録する。利用量を取得できなかった実行は欠測として扱う。
+Use `codex exec --ephemeral --json` for each fresh session and record
+`turn.completed.usage` and elapsed time. Collect the output, checks run,
+search terms, candidates selected or rejected, functions invoked, and
+input adaptations. Confirm actual calls from cl-mcp REPL input and output
+and record them independently of the task verdict. Treat runs with
+unavailable token usage as missing observations.

@@ -1,12 +1,30 @@
 # cl-skills
 
-Common Lisp を使う AI エージェントが、ある仕事で得た手続きを別のセッションで再利用するためのプロジェクトです。手続きの用途や適用条件を、実装・仕様・検証結果・利用例とともに引き継げるようにします。 [概念設計書](docs/cl-skills-design.md)
+cl-skills lets Common Lisp agents reuse procedures across sessions. Its
+versioned catalog preserves each procedure's purpose, preconditions,
+examples, implementation reference, and verification evidence.
+[Conceptual design](docs/cl-skills-design.md)
 
-コア機能は、版付きカタログへの保存、目的に合う候補の検索、公開関数の解決、検証・利用履歴の記録です。REPL からの利用例と独立セッションでの実証結果は、`docs/session-reuse.md` を参照してください。
+The public API supports catalog registration, search, resolving public
+functions, and recording verification and usage history. See the
+[session reuse guide](docs/session-reuse.md) for REPL examples and results
+from independent sessions.
 
-## ロードとテスト
+## Agent prompts
 
-SBCL など、ASDF が使える Common Lisp でリポジトリのルートから実行します。
+Use the [cl-skills system prompt](prompts/cl-skills-system.md) with an agent
+that can read this checkout and access cl-mcp. Supply the server-visible
+absolute path of the skill catalog in the agent's configuration or task.
+The system prompt links to task-specific guides for REPL development, Common
+Lisp implementation, and cl-spec verification.
+
+The [repository guidelines](AGENTS.md) describe the development workflow.
+[CLAUDE.md](CLAUDE.md) imports the guidelines and system prompt for Claude Code.
+
+## Load and test
+
+From the repository root, run the following in a Common Lisp implementation
+with ASDF, such as SBCL.
 
 ```lisp
 (require :asdf)
@@ -14,11 +32,11 @@ SBCL など、ASDF が使える Common Lisp でリポジトリのルートから
 (asdf:load-system "cl-skills")
 ```
 
-テストには Rove が必要です。Quicklisp をロード済みの REPL では、続けて次を実行します。
+The tests require Rove. In a REPL with Quicklisp loaded, run the following.
 
 ```lisp
 (ql:quickload "cl-skills/tests")
 (asdf:test-system "cl-skills")
 ```
 
-GitHub Actions でも、SBCL で同じ ASDF のテストを実行します。cl-mcp を使った開発手順は [AGENTS.md](AGENTS.md) を参照してください。
+CI runs the same ASDF test system on SBCL.
