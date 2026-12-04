@@ -64,9 +64,10 @@
                  (push (list :reason :run-interrupted :selection selection) reasons))
                (dolist (result (getf call :results))
                  (cond ((not (member (getf result :name) selection :test #'equal))
-                        (push (list :reason :selection-mismatch :selection selection
-                                    :name (getf result :name))
-                              reasons))
+                        (unless (eq (getf result :outcome) :not-run)
+                          (push (list :reason :selection-mismatch :selection selection
+                                      :name (getf result :name))
+                                reasons)))
                        ((or completed-p
                             (and (member execution-status '(:interrupted :incomplete :failed))
                                  (eq (getf result :outcome) :failed)))

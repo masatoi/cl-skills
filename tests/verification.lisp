@@ -161,3 +161,19 @@
         (record-report directory (report "missing-tool-version" call))
         (ok (null (getf call :tool-version)))
         (ok (eq :incomplete (status directory)))))))
+
+(deftest verification-reconciles-not-run-entries-across-calls
+  (with-catalog (directory)
+    (cl-skills:register-skill
+     directory (sample-skill :checks '((:kind :example :name "a") (:kind :example :name "b"))))
+    (let ((first-call '(:tool "rove" :tool-version "test" :execution-status :completed
+                        :selection ("a")
+                        :results ((:kind :example :name "a" :outcome :passed)
+                                  (:kind :example :name "b" :outcome :not-run))))
+          (second-call '(:tool "rove" :tool-version "test" :execution-status :completed
+                         :selection ("b")
+                         :results ((:kind :example :name "b" :outcome :passed)))))
+      (record-report directory (report "without-second-call" first-call))
+      (ok (eq :incomplete (status directory)))
+      (record-report directory (report "with-second-call" first-call second-call))
+      (ok (eq :verified (status directory))))))
