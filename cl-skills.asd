@@ -2,7 +2,6 @@
   :class :package-inferred-system
   :description "Reusable Common Lisp procedures for AI agents"
   :version "0.1.0"
-  :license "MIT"
   :depends-on ("cl-skills/main")
   :in-order-to ((test-op (test-op "cl-skills/tests"))))
 
